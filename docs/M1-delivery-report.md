@@ -2,7 +2,7 @@
 
 > 状态：**M1 完成，AC-1 ~ AC-9 全部通过**
 > 日期：2026-11-03
-> 代码 HEAD：`17c14ef`（本报告为随后补交的 docs commit）
+> M1 代码 HEAD：`17c14ef`；2026-11-03 领域对齐审计后补修 D4（commit 见 `git log`）
 > Spec：`../../specs/arbitration-engine.md`
 > 计划：`docs/superpowers/plans/2026-11-03-arbitration-engine-m1.md`
 
@@ -48,14 +48,14 @@ python3.9 scripts/check_adapter_py39.py  # 真实 3.9 对拍
 | AC-3 | 规则用尽 `verdict=0`、`winner=null`，绝不返回 1/2 | 用例 5；冒烟 `AC-3 exhaustion abstains`（R3，winner null） | ✅ |
 | AC-4 | 元数据缺失/越界/日期非法时 `verdict=0`，不抛异常 | 用例 7/8/9/10 + 17 个边界例；冒烟 `AC-4 invalid metadata abstains` | ✅ |
 | AC-5 | 引擎可 import 且不触发 IO | `tests/test_engine_purity.py`：AST 断言只 import `re`/`datetime`；调用期把 `builtins.open`/`socket`/`sqlite3.connect` 换成抛错桩，全部用例仍通过 | ✅ |
-| AC-6 | 适配器与 API 对同一输入返回相同 verdict | `tests/test_adapter.py` 27 例对拍；终审独立验证 adapter = engine = 真实 HTTP API 27/27 | ✅ |
-| AC-7 | 适配器只用标准库，能在 Python 3.9 运行 | AST import 白名单 + 3.9 语法解析 + `PEP 604` 扫描；真实 CPython 3.9.25 跑 `{"cases": 27, "failures": []}` | ✅ |
+| AC-6 | 适配器与 API 对同一输入返回相同 verdict | `tests/test_adapter.py` 27 例对拍；嵌套 + 扁平两种入参形状各 27 例；终审独立验证 adapter = engine = 真实 HTTP API 27/27 | ✅ |
+| AC-7 | 适配器只用标准库，能在 Python 3.9 运行 | AST import 白名单 + 3.9 语法解析 + `PEP 604` 扫描；真实 CPython 3.9.25 跑 `{"cases": 27, "shapes": 2, "failures": []}` | ✅ |
 | AC-8 | uvicorn 起在 8000，`/health` 返回 200 | 冒烟真实进程：`{"status":"ok","version":"0.1.0"}`，17/17 checks | ✅ |
 | AC-9 | 全部 pytest 通过，无 xfail/skip | `python -m pytest -o addopts=""` → **114 passed**，无 skip/xfail | ✅ |
 
 ## 4. 测试与审查记录
 
-- 全量测试：**114 passed**（1 条上游 Starlette 弃用告警，不影响结果）。
+- 全量测试：**118 passed**（1 条上游 Starlette 弃用告警，不影响结果）。
 - 任务级审查：Task 1 / 2 / 3 / 4 均双裁决；Task 1、2、4 一次通过（Spec ✅ / Quality Approved）。
 - Task 3 首轮发现 **1 Critical**：孤立的 Unicode 代理项（lone surrogate）经 `POST /arbitrate/by-ids` 触发 SQLite `UnicodeEncodeError` → HTTP 500，违反“仲裁接口永远 200”。修复 `a5c965c`：by-ids → 200/R0b，`POST /clauses` → 422；scoped re-review 判定 **ADDRESSED / 无新破坏**。
 - 最终全分支 opus review：**Fix first**，发现 1 Important —— `POST /clauses` 的 `level` 被 Pydantic 宽松转换（`true`→1、`"4"`/`4.0`→4），导致 by-ids 给出自信裁决而 inline 正确弃权。修复 `17c14ef`：严格整数校验 + by-ids 坏 body 回归 + 嵌套文档 flush 竞态改 409；scoped re-review 三项全部 **ADDRESSED / 无新破坏**。
@@ -97,3 +97,14 @@ b11dd32 docs: add M1 implementation plan for arbitration engine
 2. 或把 `arbiter/agentarts_adapter.py` 整文件粘进代码节点（输出参数 `verdict` 声明为 Integer，`reason` 为 String）。
 3. 用同一组 10 个 spec 用例对拍 M2 工作流输出与 M1 HTTP 输出，必须逐条一致。
 4. M2 出口：工作流跑通，且结果与 M1 一致。
+
+## 9. 2026-11-03 领域对齐审计与处置
+
+M1 完成后，用户质疑「大饼是面向油气的系统，spec 是否一开始就漂移」。审计结论与明细见 `docs/domain-alignment.md`（完整版在项目工作区 `specs/audit-20261103-domain-alignment.md`）。
+
+- **不是第一行漂**：spec §1 明确油气，§4 明确「六层里的第 3 层」，非目标正确。
+- **D4（高，M2 阻塞）已修**：spec 原称与 AgentArts 入参「同构」，实际是嵌套对象；上游工作流是扁平 `a_level/b_level/a_effective/b_effective`，适配器原只认嵌套，M2 会全部弃权。现 `main` 同时接受两种形状（嵌套优先，扁平补缺），27 例 × 2 形状对拍通过，3.9.25 实跑无 failure。
+- **D1/D2 已补文档**：README 增加六层系统表与「首期切片 = M1+M2+M3」映射；新增 `docs/system-context.md`。
+- **D3 未改口径**：M1 只实现 R1/R2，特别法 R4 仍是 spec §11.2 开放问题；README 已明确写「不要宣称三条规则已实现」。补 R4 留 M2/M3 决策。
+- **D5 留 M3**：真实规程（2 份 + 5–10 组手搓冲突）与油气符号仍未入库；README 只有场景示意。
+- **D6 已管理**：1–6 层级是刻意近似，spec §6.1 要求答辩说明。

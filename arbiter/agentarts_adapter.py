@@ -168,6 +168,37 @@ def arbitrate(payload):
 # ---------------------------------------------------------------------------
 # AgentArts code-node entry point
 # ---------------------------------------------------------------------------
+def _adapt_args(args):
+    """Accept both nested clause objects and the flat AgentArts shape.
+
+    Nested (canonical HTTP shape) wins; flat fields only fill gaps.
+    """
+    if not isinstance(args, dict):
+        return args
+    adapted = dict(args)
+    pairs = (
+        ("a_level", "clause_a", "level", "a"),
+        ("a_effective", "clause_a", "effective_date", "a"),
+        ("b_level", "clause_b", "level", "b"),
+        ("b_effective", "clause_b", "effective_date", "b"),
+    )
+    for key, clause_key, field, default_id in pairs:
+        if key not in args:
+            continue
+        existing = adapted.get(clause_key)
+        if existing is None:
+            existing = {}
+        elif isinstance(existing, dict):
+            existing = dict(existing)
+        else:
+            # A malformed nested value must stay malformed; do not repair it.
+            continue
+        existing.setdefault(field, args[key])
+        existing.setdefault("id", default_id)
+        adapted[clause_key] = existing
+    return adapted
+
+
 def main(args: dict) -> dict:
-    result = arbitrate(args)
+    result = arbitrate(_adapt_args(args))
     return {"verdict": int(result["verdict"]), "reason": result["reason"]}

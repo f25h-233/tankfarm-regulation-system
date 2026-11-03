@@ -72,6 +72,21 @@ def test_adapter_has_no_forbidden_calls():
     assert called.isdisjoint({"open", "exec", "eval", "compile", "__import__"})
 
 
+def _to_flat(payload):
+    """Convert a nested case payload to the flat AgentArts parameter shape."""
+    if not isinstance(payload, dict):
+        return payload
+    flat = {"has_conflict": payload.get("has_conflict")}
+    for side in ("a", "b"):
+        clause = payload.get("clause_" + side)
+        if isinstance(clause, dict):
+            if "level" in clause:
+                flat[side + "_level"] = clause["level"]
+            if "effective_date" in clause:
+                flat[side + "_effective"] = clause["effective_date"]
+    return flat
+
+
 def test_adapter_matches_engine_on_all_cases():
     adapter = _load_adapter()
     for case in CASES:
@@ -79,6 +94,57 @@ def test_adapter_matches_engine_on_all_cases():
             adapter.main(case["payload"])["verdict"]
             == arbitrate(case["payload"])["verdict"]
         ), case["name"]
+
+
+def test_adapter_accepts_flat_shape_for_all_cases():
+    adapter = _load_adapter()
+    for case in CASES:
+        result = adapter.main(_to_flat(case["payload"]))
+        assert result["verdict"] == case["verdict"], case["name"]
+
+
+def test_flat_and_nested_inputs_return_identical_results():
+    adapter = _load_adapter()
+    nested = {
+        "has_conflict": 1,
+        "clause_a": {"level": 4, "effective_date": "2008-12-01"},
+        "clause_b": {"level": 4, "effective_date": "2018-06-01"},
+    }
+    flat = {
+        "has_conflict": 1,
+        "a_level": 4,
+        "a_effective": "2008-12-01",
+        "b_level": 4,
+        "b_effective": "2018-06-01",
+    }
+    assert adapter.main(nested) == adapter.main(flat)
+
+
+def test_nested_fields_win_over_flat_fields():
+    adapter = _load_adapter()
+    payload = {
+        "has_conflict": 1,
+        "a_level": 5,
+        "a_effective": "2020-01-01",
+        "b_level": 4,
+        "b_effective": "2010-01-01",
+        "clause_a": {"id": "a", "level": 3, "effective_date": "2020-01-01"},
+    }
+    # Without the nested override, flat a_level=5 would lose to b_level=4 (verdict 2).
+    assert adapter.main(payload)["verdict"] == 1
+
+
+def test_malformed_nested_clause_is_not_repaired_by_flat_fields():
+    adapter = _load_adapter()
+    payload = {
+        "has_conflict": 1,
+        "a_level": 4,
+        "a_effective": "2008-12-01",
+        "b_level": 4,
+        "b_effective": "2018-06-01",
+        "clause_a": "oops",
+    }
+    assert adapter.main(payload)["verdict"] == 0
 
 
 def test_adapter_returns_int_verdict_and_reason():

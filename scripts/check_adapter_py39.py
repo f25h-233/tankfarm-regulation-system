@@ -27,20 +27,41 @@ def load_adapter():
     return module
 
 
+def to_flat(payload):
+    if not isinstance(payload, dict):
+        return payload
+    flat = {"has_conflict": payload.get("has_conflict")}
+    for side in ("a", "b"):
+        clause = payload.get("clause_" + side)
+        if isinstance(clause, dict):
+            if "level" in clause:
+                flat[side + "_level"] = clause["level"]
+            if "effective_date" in clause:
+                flat[side + "_effective"] = clause["effective_date"]
+    return flat
+
+
 def main() -> int:
     adapter = load_adapter()
     failures = []
     for case in CASES:
-        got = adapter.main(case["payload"])
-        if got.get("verdict") != case["verdict"]:
-            failures.append(
-                {"case": case["name"], "expected": case["verdict"], "got": got}
-            )
+        for shape, args in (("nested", case["payload"]), ("flat", to_flat(case["payload"]))):
+            got = adapter.main(args)
+            if got.get("verdict") != case["verdict"]:
+                failures.append(
+                    {
+                        "case": case["name"],
+                        "shape": shape,
+                        "expected": case["verdict"],
+                        "got": got,
+                    }
+                )
     print(
         json.dumps(
             {
                 "python": sys.version.split()[0],
                 "cases": len(CASES),
+                "shapes": 2,
                 "failures": failures,
             },
             ensure_ascii=True,
