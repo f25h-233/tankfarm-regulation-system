@@ -2,7 +2,7 @@
 
 > 状态：**M1 完成，AC-1 ~ AC-9 全部通过**
 > 日期：2026-11-03
-> M1 代码 HEAD：`17c14ef`；2026-11-03 领域对齐审计后补修 D4（commit 见 `git log`）
+> M1 代码 HEAD：`17c14ef`；2026-11-03 领域对齐审计后补修 D4（`9408935`，当前 HEAD）
 > Spec：`../../specs/arbitration-engine.md`
 > 计划：`docs/superpowers/plans/2026-11-03-arbitration-engine-m1.md`
 
@@ -82,6 +82,7 @@ python3.9 scripts/check_adapter_py39.py  # 真实 3.9 对拍
 ## 7. 提交记录
 
 ```
+9408935 fix: accept flat AgentArts args in adapter; docs: align oil & gas system framing
 17c14ef fix: reject non-integer clause levels and harden by-ids/flush paths
 a5c965c fix: reject lone surrogate strings at API boundary (no 500)
 af378a0 feat: generate single-file AgentArts adapter from engine source
