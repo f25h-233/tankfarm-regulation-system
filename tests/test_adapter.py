@@ -84,6 +84,8 @@ def _to_flat(payload):
                 flat[side + "_level"] = clause["level"]
             if "effective_date" in clause:
                 flat[side + "_effective"] = clause["effective_date"]
+            if "scope" in clause:
+                flat[side + "_scope"] = clause["scope"]
     return flat
 
 

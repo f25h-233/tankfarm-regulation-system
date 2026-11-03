@@ -211,6 +211,149 @@ EXTRA_CASES = [
         "rule_id": "R0b",
         "trace_rules": ["R0", "R0b"],
     },
+    {
+        "name": "28_r4_special_wins_same_date",
+        "payload": _payload(
+            4, "2018-01-01", 4, "2018-01-01",
+            clause_a={"id": "a", "level": 4, "effective_date": "2018-01-01", "scope": "石油化工,动火作业"},
+            clause_b={"id": "b", "level": 4, "effective_date": "2018-01-01", "scope": "通用"},
+        ),
+        "verdict": 1,
+        "rule_id": "R4",
+        "trace_rules": ["R0", "R0b", "R1", "R2", "R4"],
+    },
+    {
+        "name": "29_r4_special_b_wins_same_date",
+        "payload": _payload(
+            4, "2018-01-01", 4, "2018-01-01",
+            clause_a={"id": "a", "level": 4, "effective_date": "2018-01-01", "scope": "通用"},
+            clause_b={"id": "b", "level": 4, "effective_date": "2018-01-01", "scope": "石油化工,动火作业"},
+        ),
+        "verdict": 2,
+        "rule_id": "R4",
+        "trace_rules": ["R0", "R0b", "R1", "R2", "R4"],
+    },
+    {
+        "name": "30_r4_overrides_r2_conflict",
+        "payload": _payload(
+            4, "2015-01-01", 4, "2018-01-01",
+            clause_a={"id": "a", "level": 4, "effective_date": "2015-01-01", "scope": "石油化工,动火作业"},
+            clause_b={"id": "b", "level": 4, "effective_date": "2018-01-01", "scope": "通用"},
+        ),
+        "verdict": 0,
+        "rule_id": "R2/R4",
+        "trace_rules": ["R0", "R0b", "R1", "R2", "R4"],
+    },
+    {
+        "name": "31_r2_and_r4_agree",
+        "payload": _payload(
+            4, "2018-01-01", 4, "2015-01-01",
+            clause_a={"id": "a", "level": 4, "effective_date": "2018-01-01", "scope": "石油化工,动火作业"},
+            clause_b={"id": "b", "level": 4, "effective_date": "2015-01-01", "scope": "通用"},
+        ),
+        "verdict": 1,
+        "rule_id": "R2+R4",
+        "trace_rules": ["R0", "R0b", "R1", "R2", "R4"],
+    },
+    {
+        "name": "32_r4_disjoint_falls_to_r3",
+        "payload": _payload(
+            4, "2018-01-01", 4, "2018-01-01",
+            clause_a={"id": "a", "level": 4, "effective_date": "2018-01-01", "scope": "石油化工"},
+            clause_b={"id": "b", "level": 4, "effective_date": "2018-01-01", "scope": "炼油"},
+        ),
+        "verdict": 0,
+        "rule_id": "R3",
+        "trace_rules": ["R0", "R0b", "R1", "R2", "R4", "R3"],
+    },
+    {
+        "name": "33_r4_scope_missing_skips",
+        "payload": _payload(
+            4, "2018-01-01", 4, "2018-01-01",
+            clause_a={"id": "a", "level": 4, "effective_date": "2018-01-01"},
+            clause_b={"id": "b", "level": 4, "effective_date": "2018-01-01", "scope": "通用"},
+        ),
+        "verdict": 0,
+        "rule_id": "R3",
+        "trace_rules": ["R0", "R0b", "R1", "R2", "R3"],
+    },
+    {
+        "name": "34_r4_proper_superset",
+        "payload": _payload(
+            4, "2018-01-01", 4, "2018-01-01",
+            clause_a={"id": "a", "level": 4, "effective_date": "2018-01-01", "scope": "石油化工,动火作业"},
+            clause_b={"id": "b", "level": 4, "effective_date": "2018-01-01", "scope": "石油化工"},
+        ),
+        "verdict": 1,
+        "rule_id": "R4",
+        "trace_rules": ["R0", "R0b", "R1", "R2", "R4"],
+    },
+    {
+        "name": "35_r4_chinese_comma",
+        "payload": _payload(
+            4, "2018-01-01", 4, "2018-01-01",
+            clause_a={"id": "a", "level": 4, "effective_date": "2018-01-01", "scope": "石油化工，动火作业"},
+            clause_b={"id": "b", "level": 4, "effective_date": "2018-01-01", "scope": "石油化工"},
+        ),
+        "verdict": 1,
+        "rule_id": "R4",
+        "trace_rules": ["R0", "R0b", "R1", "R2", "R4"],
+    },
+    {
+        "name": "36_r1_precedes_r4",
+        "payload": _payload(
+            3, "2010-01-01", 4, "2020-01-01",
+            clause_a={"id": "a", "level": 3, "effective_date": "2010-01-01", "scope": "通用"},
+            clause_b={"id": "b", "level": 4, "effective_date": "2020-01-01", "scope": "石油化工,动火作业"},
+        ),
+        "verdict": 1,
+        "rule_id": "R1",
+        "trace_rules": ["R0", "R0b", "R1"],
+    },
+    {
+        "name": "37_r4_invalid_scope_type_skips",
+        "payload": _payload(
+            4, "2018-01-01", 4, "2018-01-01",
+            clause_a={"id": "a", "level": 4, "effective_date": "2018-01-01", "scope": ["石油化工"]},
+            clause_b={"id": "b", "level": 4, "effective_date": "2018-01-01", "scope": "通用"},
+        ),
+        "verdict": 0,
+        "rule_id": "R3",
+        "trace_rules": ["R0", "R0b", "R1", "R2", "R3"],
+    },
+    {
+        "name": "38_r4_both_general",
+        "payload": _payload(
+            4, "2018-01-01", 4, "2018-01-01",
+            clause_a={"id": "a", "level": 4, "effective_date": "2018-01-01", "scope": "通用"},
+            clause_b={"id": "b", "level": 4, "effective_date": "2018-01-01", "scope": "*"},
+        ),
+        "verdict": 0,
+        "rule_id": "R3",
+        "trace_rules": ["R0", "R0b", "R1", "R2", "R4", "R3"],
+    },
+    {
+        "name": "39_r4_empty_scope_skips",
+        "payload": _payload(
+            4, "2018-01-01", 4, "2018-01-01",
+            clause_a={"id": "a", "level": 4, "effective_date": "2018-01-01", "scope": ""},
+            clause_b={"id": "b", "level": 4, "effective_date": "2018-01-01", "scope": "通用"},
+        ),
+        "verdict": 0,
+        "rule_id": "R3",
+        "trace_rules": ["R0", "R0b", "R1", "R2", "R3"],
+    },
+    {
+        "name": "40_r4_blank_scope_skips",
+        "payload": _payload(
+            4, "2018-01-01", 4, "2018-01-01",
+            clause_a={"id": "a", "level": 4, "effective_date": "2018-01-01", "scope": " , "},
+            clause_b={"id": "b", "level": 4, "effective_date": "2018-01-01", "scope": "通用"},
+        ),
+        "verdict": 0,
+        "rule_id": "R3",
+        "trace_rules": ["R0", "R0b", "R1", "R2", "R3"],
+    },
 ]
 
 CASES = SPEC_CASES + EXTRA_CASES

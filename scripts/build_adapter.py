@@ -37,8 +37,10 @@ def _adapt_args(args):
     pairs = (
         ("a_level", "clause_a", "level", "a"),
         ("a_effective", "clause_a", "effective_date", "a"),
+        ("a_scope", "clause_a", "scope", "a"),
         ("b_level", "clause_b", "level", "b"),
         ("b_effective", "clause_b", "effective_date", "b"),
+        ("b_scope", "clause_b", "scope", "b"),
     )
     for key, clause_key, field, default_id in pairs:
         if key not in args:

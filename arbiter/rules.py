@@ -8,10 +8,12 @@ arbiter/agentarts_adapter.py，因此必须保持 Python 3.9 兼容且不得
 import re
 from datetime import datetime
 
-RULE_IDS = ("R0", "R0b", "R1", "R2", "R3")
+RULE_IDS = ("R0", "R0b", "R1", "R2", "R4", "R3")
 LEVEL_MIN = 1
 LEVEL_MAX = 6
 _DATE_RE = re.compile(r"^[0-9]{4}-[0-9]{2}-[0-9]{2}$")
+_SCOPE_SPLIT_RE = re.compile(r"[,，]")
+_GENERAL_SCOPE_TAGS = ("通用", "*")
 
 
 def _entry(rule, hit, detail):
@@ -61,6 +63,51 @@ def _parse_date(value):
         return datetime.strptime(value, "%Y-%m-%d").date()
     except ValueError:
         return None
+
+
+def _parse_scope(value):
+    """把 scope 解析成“具体范围标签集合”。
+
+    返回 None 表示 scope 不可用（缺失、空串、非字符串、含孤立代理项）；
+    返回空 set 表示“通用范围”（例如 scope=\"通用\" 或 \"*\"）。
+    """
+    if not isinstance(value, str):
+        return None
+    text = value.strip()
+    if not text:
+        return None
+    for char in text:
+        if 0xD800 <= ord(char) <= 0xDFFF:
+            return None
+    parts = [part.strip() for part in _SCOPE_SPLIT_RE.split(text)]
+    parts = [part for part in parts if part]
+    if not parts:
+        return None
+    tags = set()
+    for part in parts:
+        if part not in _GENERAL_SCOPE_TAGS:
+            tags.add(part)
+    return tags
+
+
+def _evaluate_r4(scope_a, scope_b):
+    """返回 (winner, detail)。
+
+    - 两侧 scope 都可用时返回 (kind, detail)：
+      winner=\"a\"/\"b\" 表示特别法命中；winner=None 表示未命中。
+    - 任一侧 scope 不可用时返回 (None, None)，表示 R4 未参与求值。
+    """
+    tags_a = _parse_scope(scope_a)
+    tags_b = _parse_scope(scope_b)
+    if tags_a is None or tags_b is None:
+        return None, None
+    if tags_a == tags_b:
+        return None, "范围相同或均通用（%s vs %s），特别法不命中" % (scope_a, scope_b)
+    if tags_a > tags_b:
+        return "a", "A 范围更具体（%s ⊃ %s）" % (scope_a, scope_b)
+    if tags_b > tags_a:
+        return "b", "B 范围更具体（%s ⊃ %s）" % (scope_b, scope_a)
+    return None, "范围无包含关系（%s vs %s）" % (scope_a, scope_b)
 
 
 def _check_clause(name, clause):
@@ -129,27 +176,79 @@ def arbitrate(payload):
         }
     trace.append(_entry("R1", False, "level_a=%d, level_b=%d" % (level_a, level_b)))
 
-    # R2 新法优于旧法
+    # R2 新法优于旧法：先求值不立即返回，以便与 R4 对账
     date_a_text = date_a.isoformat()
     date_b_text = date_b.isoformat()
+    r2_winner = None
     if date_a != date_b:
         if date_a < date_b:
-            verdict, winner = 2, "b"
-            detail = "%s > %s" % (date_b_text, date_a_text)
+            r2_winner = "b"
+            r2_detail = "%s > %s" % (date_b_text, date_a_text)
+        else:
+            r2_winner = "a"
+            r2_detail = "%s > %s" % (date_a_text, date_b_text)
+        trace.append(_entry("R2", True, r2_detail))
+    else:
+        trace.append(_entry("R2", False, "%s == %s" % (date_a_text, date_b_text)))
+
+    # R4 特别法优于一般法：仅在两侧 scope 都可用时求值
+    scope_a = payload["clause_a"].get("scope")
+    scope_b = payload["clause_b"].get("scope")
+    r4_winner, r4_detail = _evaluate_r4(scope_a, scope_b)
+    if r4_detail is not None:
+        trace.append(_entry("R4", r4_winner is not None, r4_detail))
+
+    # R2 与 R4 同时命中：一致则共同支撑，相反则规则冲突 → 弃权
+    if r2_winner is not None and r4_winner is not None:
+        if r2_winner == r4_winner:
+            side = "A" if r2_winner == "a" else "B"
+            return {
+                "verdict": 1 if r2_winner == "a" else 2,
+                "winner": r2_winner,
+                "rule_id": "R2+R4",
+                "reason": "新法与特别法一致：%s 同时满足生效更晚且范围更具体" % side,
+                "trace": trace,
+            }
+        return {
+            "verdict": 0,
+            "winner": None,
+            "rule_id": "R2/R4",
+            "reason": (
+                "规则冲突：特别法指向 %s，新法指向 %s，"
+                "现行法未规定二者优先顺序，转人工"
+                % (
+                    "A" if r4_winner == "a" else "B",
+                    "A" if r2_winner == "a" else "B",
+                )
+            ),
+            "trace": trace,
+        }
+
+    if r2_winner is not None:
+        if r2_winner == "b":
             reason = "同层级，新法优于旧法：B 生效更晚（%s > %s）" % (date_b_text, date_a_text)
         else:
-            verdict, winner = 1, "a"
-            detail = "%s > %s" % (date_a_text, date_b_text)
             reason = "同层级，新法优于旧法：A 生效更晚（%s > %s）" % (date_a_text, date_b_text)
-        trace.append(_entry("R2", True, detail))
         return {
-            "verdict": verdict,
-            "winner": winner,
+            "verdict": 1 if r2_winner == "a" else 2,
+            "winner": r2_winner,
             "rule_id": "R2",
             "reason": reason,
             "trace": trace,
         }
-    trace.append(_entry("R2", False, "%s == %s" % (date_a_text, date_b_text)))
+
+    if r4_winner is not None:
+        if r4_winner == "a":
+            reason = "特别法优于一般法：A 的适用范围（%s）包含 B（%s）" % (scope_a, scope_b)
+        else:
+            reason = "特别法优于一般法：B 的适用范围（%s）包含 A（%s）" % (scope_b, scope_a)
+        return {
+            "verdict": 1 if r4_winner == "a" else 2,
+            "winner": r4_winner,
+            "rule_id": "R4",
+            "reason": reason,
+            "trace": trace,
+        }
 
     # R3 规则用尽
     trace.append(_entry("R3", True, "层级相同且生效日期相同"))

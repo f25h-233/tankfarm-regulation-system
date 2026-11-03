@@ -34,4 +34,5 @@ def resolve_clause_metadata(clause: Clause, document: Document) -> dict:
         "id": clause.id,
         "level": resolve_level(clause, document),
         "effective_date": resolve_effective_date(clause, document),
+        "scope": clause.scope,
     }

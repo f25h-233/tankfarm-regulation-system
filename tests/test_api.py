@@ -65,8 +65,8 @@ def test_by_ids_matches_inline_newer_wins(client):
         "/arbitrate",
         json={
             "has_conflict": 1,
-            "clause_a": {"id": "demo-c1", "level": 4, "effective_date": "2008-12-01"},
-            "clause_b": {"id": "demo-c2", "level": 4, "effective_date": "2018-06-01"},
+            "clause_a": {"id": "demo-c1", "level": 4, "effective_date": "2008-12-01", "scope": "通用"},
+            "clause_b": {"id": "demo-c2", "level": 4, "effective_date": "2018-06-01", "scope": "通用"},
         },
     ).json()
     response = client.post(
@@ -106,6 +106,29 @@ def test_by_ids_tie_abstains(client):
     body = response.json()
     assert body["verdict"] == 0
     assert body["rule_id"] == "R3"
+
+
+def test_by_ids_r4_special_wins_same_date(client):
+    response = client.post(
+        "/arbitrate/by-ids",
+        json={"has_conflict": 1, "clause_a_id": "demo-c10", "clause_b_id": "demo-c11"},
+    )
+    body = response.json()
+    assert body["verdict"] == 1
+    assert body["rule_id"] == "R4"
+    assert "特别法优于一般法" in body["reason"]
+
+
+def test_by_ids_r4_r2_conflict_abstains(client):
+    response = client.post(
+        "/arbitrate/by-ids",
+        json={"has_conflict": 1, "clause_a_id": "demo-c8", "clause_b_id": "demo-c9"},
+    )
+    body = response.json()
+    assert response.status_code == 200
+    assert body["verdict"] == 0
+    assert body["rule_id"] == "R2/R4"
+    assert "规则冲突" in body["reason"]
 
 
 def test_by_ids_missing_clause_returns_zero(client):

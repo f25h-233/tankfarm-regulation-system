@@ -15,7 +15,7 @@ def test_verdict_rule_and_trace(case):
 
 
 def test_rule_ids_are_the_documented_sequence():
-    assert RULE_IDS == ("R0", "R0b", "R1", "R2", "R3")
+    assert RULE_IDS == ("R0", "R0b", "R1", "R2", "R4", "R3")
 
 
 def test_winner_contract():
@@ -83,6 +83,46 @@ def test_level_precedes_date():
     assert result["verdict"] == 2
     assert result["rule_id"] == "R1"
     assert [entry["rule"] for entry in result["trace"]] == ["R0", "R0b", "R1"]
+
+
+def test_r4_reason_messages():
+    by_name = {case["name"]: case for case in CASES}
+    assert arbitrate(by_name["28_r4_special_wins_same_date"]["payload"])["reason"] == (
+        "特别法优于一般法：A 的适用范围（石油化工,动火作业）包含 B（通用）"
+    )
+    assert arbitrate(by_name["29_r4_special_b_wins_same_date"]["payload"])["reason"] == (
+        "特别法优于一般法：B 的适用范围（石油化工,动火作业）包含 A（通用）"
+    )
+    assert arbitrate(by_name["30_r4_overrides_r2_conflict"]["payload"])["reason"] == (
+        "规则冲突：特别法指向 A，新法指向 B，现行法未规定二者优先顺序，转人工"
+    )
+    assert arbitrate(by_name["31_r2_and_r4_agree"]["payload"])["reason"] == (
+        "新法与特别法一致：A 同时满足生效更晚且范围更具体"
+    )
+
+
+def test_r4_conflict_trace_contains_both_hits():
+    payload = {
+        "has_conflict": 1,
+        "clause_a": {
+            "id": "a",
+            "level": 4,
+            "effective_date": "2015-01-01",
+            "scope": "石油化工,动火作业",
+        },
+        "clause_b": {
+            "id": "b",
+            "level": 4,
+            "effective_date": "2018-01-01",
+            "scope": "通用",
+        },
+    }
+    result = arbitrate(payload)
+    assert result["verdict"] == 0
+    assert result["rule_id"] == "R2/R4"
+    assert result["winner"] is None
+    hits = {entry["rule"] for entry in result["trace"] if entry["hit"]}
+    assert hits == {"R2", "R4"}
 
 
 def test_input_is_not_mutated():
