@@ -183,6 +183,28 @@ def test_by_ids_both_surrogate_ids_return_200_abstain(client):
     assert body["rule_id"] == "R0b"
 
 
+def test_by_ids_malformed_json_body_returns_200_abstain(client):
+    response = client.post(
+        "/arbitrate/by-ids",
+        content=b"{not json",
+        headers={"content-type": "application/json"},
+    )
+    assert response.status_code == 200
+    assert response.json()["verdict"] == 0
+
+
+def test_by_ids_array_body_returns_200_abstain(client):
+    response = client.post("/arbitrate/by-ids", json=[1, 2, 3])
+    assert response.status_code == 200
+    assert response.json()["verdict"] == 0
+
+
+def test_by_ids_empty_body_returns_200_abstain(client):
+    response = client.post("/arbitrate/by-ids")
+    assert response.status_code == 200
+    assert response.json()["verdict"] == 0
+
+
 def test_get_clause_returns_full_fields(client):
     response = client.get("/clauses/demo-c1")
     assert response.status_code == 200
@@ -260,6 +282,18 @@ def test_post_clause_invalid_level_returns_422(client):
     assert response.status_code == 422
 
 
+@pytest.mark.parametrize("bad_level", [True, "4", 4.0])
+def test_post_clause_non_integer_level_returns_422(client, bad_level):
+    payload = {
+        "id": "c-non-int-level",
+        "document_id": "demo_national",
+        "text": "非整数层级",
+        "level": bad_level,
+    }
+    response = client.post("/clauses", json=payload)
+    assert response.status_code == 422
+
+
 def test_post_clause_surrogate_id_returns_422(client):
     payload = {
         "id": "c-surrogate\ud800",
@@ -292,3 +326,33 @@ def test_post_clause_surrogate_document_title_returns_422(client):
     }
     response = _raw_post(client, "/clauses", payload)
     assert response.status_code == 422
+
+
+def test_create_clause_flush_conflict_returns_409():
+    from arbiter.api import ClauseCreate, _create_clause
+    from fastapi import HTTPException
+    from sqlalchemy.exc import IntegrityError
+
+    class FlushConflictSession:
+        rolled_back = False
+        def get(self, model, key):
+            return None
+        def add(self, obj):
+            pass
+        def flush(self):
+            raise IntegrityError("stmt", {}, Exception("boom"))
+        def rollback(self):
+            self.rolled_back = True
+        def commit(self):
+            pass
+
+    body = ClauseCreate(
+        id="c-flush",
+        text="x",
+        document={"id": "d-flush", "title": "t", "doc_type": "national_std"},
+    )
+    session = FlushConflictSession()
+    with pytest.raises(HTTPException) as excinfo:
+        _create_clause(body, session)
+    assert excinfo.value.status_code == 409
+    assert session.rolled_back is True

@@ -75,6 +75,15 @@ class ClauseCreate(BaseModel):
                 raise ValueError("document.id 与 document_id 不一致")
         return self
 
+    @field_validator("level", mode="before")
+    @classmethod
+    def _strict_level(cls, value):
+        if value is None:
+            return None
+        if isinstance(value, bool) or not isinstance(value, int):
+            raise ValueError("level 必须是 1-6 的整数")
+        return value
+
     @field_validator("*", mode="before")
     @classmethod
     def _reject_lone_surrogates(cls, value, info):
@@ -205,7 +214,11 @@ def _create_clause(body: ClauseCreate, db: Session) -> dict:
             raise HTTPException(status_code=400, detail="文档不存在：%s" % document_id)
         document = Document(**body.document.model_dump())
         db.add(document)
-        db.flush()
+        try:
+            db.flush()
+        except IntegrityError:
+            db.rollback()
+            raise HTTPException(status_code=409, detail="文档写入冲突")
 
     clause = Clause(
         id=clause_id,
