@@ -1,0 +1,99 @@
+# M1 交付报告 — 效力仲裁引擎 v0.1.0
+
+> 状态：**M1 完成，AC-1 ~ AC-9 全部通过**
+> 日期：2026-11-03
+> 代码 HEAD：`17c14ef`（本报告为随后补交的 docs commit）
+> Spec：`../../specs/arbitration-engine.md`
+> 计划：`docs/superpowers/plans/2026-11-03-arbitration-engine-m1.md`
+
+## 1. 交付内容
+
+| 文件 | 作用 |
+|---|---|
+| `arbiter/rules.py` | 纯函数规则引擎：R0 → R0b → R1 → R2 → R3 严格短路，零 IO、零第三方依赖、Python 3.9 兼容 |
+| `arbiter/models.py` | SQLAlchemy ORM：`documents` / `clauses`，字段与 spec §4 对齐 |
+| `arbiter/db.py` | engine / session factory / `init_db`；内存 SQLite 走 `StaticPool` |
+| `arbiter/resolution.py` | `doc_type → level` 映射 + 条款级覆盖文档级 |
+| `arbiter/seed_data.py` + `scripts/seed.py` | M1 演示数据（全部标注“M1 种子数据，非真实规程”），幂等 |
+| `arbiter/api.py` | FastAPI 应用工厂，5 个端点 |
+| `arbiter/agentarts_adapter.py` | 生成物：单文件、标准库、Python 3.9，可整文件粘贴进 AgentArts 代码节点 |
+| `scripts/build_adapter.py` | 从 `rules.py` 生成适配器；`--check` 防漂移 |
+| `scripts/check_adapter_py39.py` | 用真实 3.9 解释器跑 27 个对拍用例 |
+| `tests/` | 114 项测试：规则矩阵 / 纯度 / 持久化 / API / 适配器 |
+| `README.md` | 安装、启动、接口、规则、适配器、M1 边界 |
+
+## 2. 运行方式
+
+```bash
+python -m pip install -r requirements.txt
+python scripts/seed.py
+python -m uvicorn --factory arbiter.api:create_app --host 127.0.0.1 --port 8000
+python -m pytest -q
+```
+
+AgentArts 适配器：
+
+```bash
+python scripts/build_adapter.py          # 重新生成
+python scripts/build_adapter.py --check  # 校验是否最新
+python3.9 scripts/check_adapter_py39.py  # 真实 3.9 对拍
+```
+
+## 3. 验收标准证据（spec §8）
+
+| # | 标准 | 证据 | 结果 |
+|---|---|---|---|
+| AC-1 | §9 十个用例全部返回预期 verdict | `tests/cases.py` 的 `SPEC_CASES`；`tests/test_rules.py` 与 `tests/test_api.py` 参数化跑全部 27 例（10 spec + 17 边界）；冒烟 `AC-1 spec example`、`AC-1 level beats date` | ✅ |
+| AC-2 | 每次返回 trace 非空且含全部已求值规则 | `test_trace_shape`、每个用例断言 `trace_rules` 序列；冒烟逐条检查 trace | ✅ |
+| AC-3 | 规则用尽 `verdict=0`、`winner=null`，绝不返回 1/2 | 用例 5；冒烟 `AC-3 exhaustion abstains`（R3，winner null） | ✅ |
+| AC-4 | 元数据缺失/越界/日期非法时 `verdict=0`，不抛异常 | 用例 7/8/9/10 + 17 个边界例；冒烟 `AC-4 invalid metadata abstains` | ✅ |
+| AC-5 | 引擎可 import 且不触发 IO | `tests/test_engine_purity.py`：AST 断言只 import `re`/`datetime`；调用期把 `builtins.open`/`socket`/`sqlite3.connect` 换成抛错桩，全部用例仍通过 | ✅ |
+| AC-6 | 适配器与 API 对同一输入返回相同 verdict | `tests/test_adapter.py` 27 例对拍；终审独立验证 adapter = engine = 真实 HTTP API 27/27 | ✅ |
+| AC-7 | 适配器只用标准库，能在 Python 3.9 运行 | AST import 白名单 + 3.9 语法解析 + `PEP 604` 扫描；真实 CPython 3.9.25 跑 `{"cases": 27, "failures": []}` | ✅ |
+| AC-8 | uvicorn 起在 8000，`/health` 返回 200 | 冒烟真实进程：`{"status":"ok","version":"0.1.0"}`，17/17 checks | ✅ |
+| AC-9 | 全部 pytest 通过，无 xfail/skip | `python -m pytest -o addopts=""` → **114 passed**，无 skip/xfail | ✅ |
+
+## 4. 测试与审查记录
+
+- 全量测试：**114 passed**（1 条上游 Starlette 弃用告警，不影响结果）。
+- 任务级审查：Task 1 / 2 / 3 / 4 均双裁决；Task 1、2、4 一次通过（Spec ✅ / Quality Approved）。
+- Task 3 首轮发现 **1 Critical**：孤立的 Unicode 代理项（lone surrogate）经 `POST /arbitrate/by-ids` 触发 SQLite `UnicodeEncodeError` → HTTP 500，违反“仲裁接口永远 200”。修复 `a5c965c`：by-ids → 200/R0b，`POST /clauses` → 422；scoped re-review 判定 **ADDRESSED / 无新破坏**。
+- 最终全分支 opus review：**Fix first**，发现 1 Important —— `POST /clauses` 的 `level` 被 Pydantic 宽松转换（`true`→1、`"4"`/`4.0`→4），导致 by-ids 给出自信裁决而 inline 正确弃权。修复 `17c14ef`：严格整数校验 + by-ids 坏 body 回归 + 嵌套文档 flush 竞态改 409；scoped re-review 三项全部 **ADDRESSED / 无新破坏**。
+- 冒烟：`smoke-result.json`，17/17 checks，exit 0；真实 3.9.25 适配器 27/27。
+
+## 5. 设计要点
+
+1. **单一事实来源**：适配器不是手抄的第二份规则，而是 `scripts/build_adapter.py` 把 `arbiter/rules.py` 源码原样内联生成；`--check` + 字节比对防漂移。这样同时满足“单文件粘贴”和“不要两套逻辑”。
+2. **仲裁接口永远 200**：`/arbitrate` 与 `/arbitrate/by-ids` 手动读 JSON，非法 body / 非法元数据 / 查不到 ID 一律降级为 `verdict=0`（或 R0 的 3），不让 HTTP 错误掩盖业务弃权。
+3. **规则顺序硬约束**：层级先于日期，保证“新法优于旧法”不会越级适用（用例 4）。
+4. **输入严格性**：`level` 必须是 1–6 的整数，`true` / `"4"` / `4.0` 在录入侧 422；inline 侧同样弃权。日期必须显式 `strptime` 解析，`2018-13-45`、`2018-2-30`、`2018-1-1`、`20180101` 均拒绝。
+5. **边界防御**：孤立的 Unicode 代理项在 API 边界拒绝，避免 SQLite/JSON 序列化异常逃逸为 500。
+
+## 6. 已知限制与 M1 明确不做
+
+- **效力层级 1–6 是刻意近似**。真实《立法法》体系里地方性法规与部门规章同位阶；标准强制力取决于强制性/推荐性；企业规程对外无约束力。答辩材料必须明说是近似，并说明扩展路径。
+- 不做冲突检测（`has_conflict` 由上层 LLM 给出）。
+- 不做寻址引擎、工单、回执、案例库回流、前端、认证、多租户。
+- 并发写导致 SQLite 排他锁时，`/arbitrate/by-ids` 仍可能 500（终审 M-1，下一里程碑处理）；inline `/arbitrate` 不受影响。
+- 默认数据库 URL 在 `api.py` 与 `scripts/seed.py` 各写一份且相对 CWD（终审 M-2）。
+- R0b 响应构造在 `rules.py` 与 `api.py` 各有一份（终审 M-3）。
+- `POST /clauses` 的 `effective_date` 经 Pydantic 归一化，datetime 字符串会被截断为日期；inline 原始字符串仍严格拒绝（下一里程碑统一）。
+
+## 7. 提交记录
+
+```
+17c14ef fix: reject non-integer clause levels and harden by-ids/flush paths
+a5c965c fix: reject lone surrogate strings at API boundary (no 500)
+af378a0 feat: generate single-file AgentArts adapter from engine source
+d50d226 feat: add HTTP arbitration API with by-ids lookup and clause CRUD
+2493f7b feat: add clause data model, metadata resolution and demo seed
+5bb987c feat: add pure arbitration rule engine with spec case matrix
+b11dd32 docs: add M1 implementation plan for arbitration engine
+```
+
+## 8. 下一里程碑（M2）入口
+
+1. 在 AgentArts 工作流里把代码节点换成 **HTTP 节点**，调 `POST /arbitrate`。
+2. 或把 `arbiter/agentarts_adapter.py` 整文件粘进代码节点（输出参数 `verdict` 声明为 Integer，`reason` 为 String）。
+3. 用同一组 10 个 spec 用例对拍 M2 工作流输出与 M1 HTTP 输出，必须逐条一致。
+4. M2 出口：工作流跑通，且结果与 M1 一致。
