@@ -6,6 +6,9 @@ from typing import Any, Optional
 from uuid import uuid4
 
 from fastapi import Depends, FastAPI, HTTPException, Request
+from fastapi.encoders import jsonable_encoder
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field, field_validator, model_validator
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
@@ -42,6 +45,15 @@ class DocumentIn(BaseModel):
             raise ValueError("status 必须是：%s" % ", ".join(DOC_STATUSES))
         return value
 
+    @field_validator("*", mode="before")
+    @classmethod
+    def _reject_lone_surrogates(cls, value, info):
+        if isinstance(value, str):
+            for char in value:
+                if 0xD800 <= ord(char) <= 0xDFFF:
+                    raise ValueError("%s 包含非法 Unicode 代理项" % info.field_name)
+        return value
+
 
 class ClauseCreate(BaseModel):
     id: Optional[str] = None
@@ -62,6 +74,42 @@ class ClauseCreate(BaseModel):
             if self.document.id != self.document_id:
                 raise ValueError("document.id 与 document_id 不一致")
         return self
+
+    @field_validator("*", mode="before")
+    @classmethod
+    def _reject_lone_surrogates(cls, value, info):
+        if isinstance(value, str):
+            for char in value:
+                if 0xD800 <= ord(char) <= 0xDFFF:
+                    raise ValueError("%s 包含非法 Unicode 代理项" % info.field_name)
+        return value
+
+
+def _has_lone_surrogate(value):
+    return any(0xD800 <= ord(char) <= 0xDFFF for char in value)
+
+
+def _is_usable_id(value):
+    return (
+        isinstance(value, str)
+        and value != ""
+        and not _has_lone_surrogate(value)
+    )
+
+
+def _safe_text(value):
+    return str(value).encode("utf-8", "backslashreplace").decode("utf-8")
+
+
+def _json_safe(value):
+    """把校验错误里的孤立代理项转义，避免 JSONResponse 编码时再抛异常。"""
+    if isinstance(value, str):
+        return _safe_text(value)
+    if isinstance(value, dict):
+        return {_json_safe(key): _json_safe(item) for key, item in value.items()}
+    if isinstance(value, (list, tuple)):
+        return [_json_safe(item) for item in value]
+    return value
 
 
 async def _read_json(request: Request) -> Any:
@@ -109,12 +157,7 @@ def _arbitrate_by_ids(payload: Any, db: Session) -> dict:
 
     clause_a_id = payload.get("clause_a_id")
     clause_b_id = payload.get("clause_b_id")
-    if (
-        not isinstance(clause_a_id, str)
-        or not clause_a_id
-        or not isinstance(clause_b_id, str)
-        or not clause_b_id
-    ):
+    if not _is_usable_id(clause_a_id) or not _is_usable_id(clause_b_id):
         return _metadata_abstain("clause_a_id 与 clause_b_id 必须是非空字符串")
 
     clause_a = db.get(Clause, clause_a_id)
@@ -125,7 +168,9 @@ def _arbitrate_by_ids(payload: Any, db: Session) -> dict:
         if clause is None
     ]
     if missing:
-        return _metadata_abstain("条款不存在：%s" % "、".join(missing))
+        return _metadata_abstain(
+            "条款不存在：%s" % "、".join(_safe_text(clause_id) for clause_id in missing)
+        )
 
     document_a = db.get(Document, clause_a.document_id)
     document_b = db.get(Document, clause_b.document_id)
@@ -190,6 +235,15 @@ def create_app(database_url: Optional[str] = None) -> FastAPI:
     app = FastAPI(title="效力仲裁引擎", version=__version__)
     app.state.engine = engine
     app.state.session_factory = session_factory
+
+    @app.exception_handler(RequestValidationError)
+    async def validation_exception_handler(
+        request: Request, exc: RequestValidationError
+    ) -> JSONResponse:
+        return JSONResponse(
+            status_code=422,
+            content={"detail": jsonable_encoder(_json_safe(exc.errors()))},
+        )
 
     def get_db():
         db = session_factory()

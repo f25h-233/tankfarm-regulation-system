@@ -1,3 +1,5 @@
+import json
+
 import pytest
 from fastapi.testclient import TestClient
 
@@ -148,6 +150,39 @@ def test_by_ids_missing_has_conflict_abstains(client):
     assert response.json()["verdict"] == 0
 
 
+def _raw_post(client, path, payload):
+    return client.post(
+        path,
+        content=json.dumps(payload).encode("ascii"),
+        headers={"content-type": "application/json"},
+    )
+
+
+def test_by_ids_surrogate_clause_id_returns_200_abstain(client):
+    response = _raw_post(
+        client,
+        "/arbitrate/by-ids",
+        {"has_conflict": 1, "clause_a_id": "demo-c1\ud800", "clause_b_id": "demo-c2"},
+    )
+    assert response.status_code == 200
+    body = response.json()
+    assert body["verdict"] == 0
+    assert body["rule_id"] == "R0b"
+    assert body["winner"] is None
+
+
+def test_by_ids_both_surrogate_ids_return_200_abstain(client):
+    response = _raw_post(
+        client,
+        "/arbitrate/by-ids",
+        {"has_conflict": 1, "clause_a_id": "demo-c1\ud800", "clause_b_id": "demo-c2\udfff"},
+    )
+    assert response.status_code == 200
+    body = response.json()
+    assert body["verdict"] == 0
+    assert body["rule_id"] == "R0b"
+
+
 def test_get_clause_returns_full_fields(client):
     response = client.get("/clauses/demo-c1")
     assert response.status_code == 200
@@ -222,4 +257,38 @@ def test_post_clause_invalid_level_returns_422(client):
         "level": 99,
     }
     response = client.post("/clauses", json=payload)
+    assert response.status_code == 422
+
+
+def test_post_clause_surrogate_id_returns_422(client):
+    payload = {
+        "id": "c-surrogate\ud800",
+        "document_id": "demo_national",
+        "text": "正常文本",
+    }
+    response = _raw_post(client, "/clauses", payload)
+    assert response.status_code == 422
+
+
+def test_post_clause_surrogate_text_returns_422(client):
+    payload = {
+        "id": "c-surrogate-text",
+        "document_id": "demo_national",
+        "text": "含代理项\ud800",
+    }
+    response = _raw_post(client, "/clauses", payload)
+    assert response.status_code == 422
+
+
+def test_post_clause_surrogate_document_title_returns_422(client):
+    payload = {
+        "id": "c-surrogate-doc-title",
+        "text": "正常文本",
+        "document": {
+            "id": "d-surrogate-title",
+            "title": "新文档\ud800",
+            "doc_type": "national_std",
+        },
+    }
+    response = _raw_post(client, "/clauses", payload)
     assert response.status_code == 422
