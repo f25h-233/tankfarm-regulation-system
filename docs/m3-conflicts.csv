@@ -1,0 +1,2 @@
+pair_id,clause_a_id,clause_b_id,expected_verdict,expected_rule,note
+p00,demo-c1,demo-c2,2,R2,格式示例：同层级、B 更新（可删）
