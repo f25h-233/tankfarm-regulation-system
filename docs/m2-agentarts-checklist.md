@@ -72,6 +72,7 @@ AgentArts 代码节点的「输入参数」不是**声明**，而是**引用上�
 
 ## 1.5 排错
 
+- **AgentArts.101595 / `Access to forbidden attribute is blocked: compile`**：平台沙箱禁止 `compile` 属性，旧版适配器里的 `re.compile` 会触发。**2026-11-04 已修复**：引擎改为零 import、手写日期解析，适配器不再包含任何 `import` 或 `compile`。请重新粘贴最新 `arbiter/agentarts_adapter.py`。
 - **三条都返回 0 / R0b**：先看 `clause_a` 在 `main(args)` 里是 dict 还是 str。如果是 JSON 字符串，告诉我，我 5 分钟给适配器加 `json.loads` 兜底。
 - **报「输出参数类型不匹配」**：检查 `verdict` 是否声明为 Integer，而不是 Number/String。
 - **Object 参数没法从上游绑定**：先用扁平参数（`a_level`/`a_effective`/`a_scope`/`b_*`），适配器同样支持；或加一个「变量赋值」节点构造 Object。

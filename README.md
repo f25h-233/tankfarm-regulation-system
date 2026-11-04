@@ -130,7 +130,7 @@ python -m pytest -q
 ```
 
 - `tests/test_rules.py`：spec §9 十例 + R4 案例 + 边界输入 + trace/reason 契约
-- `tests/test_engine_purity.py`：引擎只 import `re`/`datetime`，调用期无 IO
+- `tests/test_engine_purity.py`：引擎零 import、调用期无 IO
 - `tests/test_persistence.py`：条款级覆盖/文档级继承、scope 透传、seed 幂等
 - `tests/test_api.py`：五个端点、非法 body 仍 200、by-ids 与 inline 同源、R4 冲突弃权
 - `tests/test_adapter.py`：生成物最新、3.9 语法、仅标准库、40 例 × 嵌套/扁平双形状对拍

@@ -47,9 +47,9 @@ python3.9 scripts/check_adapter_py39.py  # 真实 3.9 对拍
 | AC-2 | 每次返回 trace 非空且含全部已求值规则 | `test_trace_shape`、每个用例断言 `trace_rules` 序列；冒烟逐条检查 trace | ✅ |
 | AC-3 | 规则用尽 `verdict=0`、`winner=null`，绝不返回 1/2 | 用例 5；冒烟 `AC-3 exhaustion abstains`（R3，winner null） | ✅ |
 | AC-4 | 元数据缺失/越界/日期非法时 `verdict=0`，不抛异常 | 用例 7/8/9/10 + 17 个边界例；冒烟 `AC-4 invalid metadata abstains` | ✅ |
-| AC-5 | 引擎可 import 且不触发 IO | `tests/test_engine_purity.py`：AST 断言只 import `re`/`datetime`；调用期把 `builtins.open`/`socket`/`sqlite3.connect` 换成抛错桩，全部用例仍通过 | ✅ |
+| AC-5 | 引擎可 import 且不触发 IO | `tests/test_engine_purity.py`：AST 断言零 import；调用期把 `builtins.open`/`socket`/`sqlite3.connect` 换成抛错桩，全部用例仍通过 | ✅ |
 | AC-6 | 适配器与 API 对同一输入返回相同 verdict | `tests/test_adapter.py` 40 例对拍；嵌套 + 扁平两种入参形状各 40 例；终审独立验证 adapter = engine = 真实 HTTP API | ✅ |
-| AC-7 | 适配器只用标准库，能在 Python 3.9 运行 | AST import 白名单 + 3.9 语法解析 + `PEP 604` 扫描；真实 CPython 3.9.25 跑 `{"cases": 40, "shapes": 2, "failures": []}` | ✅ |
+| AC-7 | 适配器只用标准库，能在 Python 3.9 运行 | AST 断言零 import + 3.9 语法解析 + `PEP 604` 扫描；真实 CPython 3.9.25 跑 `{"cases": 40, "shapes": 2, "failures": []}` | ✅ |
 | AC-8 | uvicorn 起在 8000，`/health` 返回 200 | 冒烟真实进程：`{"status":"ok","version":"0.1.0"}`，19/19 checks | ✅ |
 | AC-9 | 全部 pytest 通过，无 xfail/skip | `python -m pytest -o addopts=""` → **148 passed**，无 skip/xfail | ✅ |
 | AC-10 | R4 特别法：同层级且两侧 scope 可判包含时更具体者优先；R4 与 R2 相反时弃权 | 用例 28–40；by-ids demo-c10/c11 → R4、demo-c8/c9 → R2/R4；冒烟 `R4 special wins` / `R4 x R2 conflict abstains` | ✅ |
