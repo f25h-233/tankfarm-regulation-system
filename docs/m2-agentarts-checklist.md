@@ -70,7 +70,33 @@ AgentArts 代码节点的「输入参数」不是**声明**，而是**引用上�
 
 跑通第一条（期望 `verdict=2`）后，把记忆变量换成 R4 / 冲突两组再跑，确认三种路径都通。
 
-## 1.5 排错
+## 1.5 实测：Object 被绑成 `{"clause_a": ""}`（2026-11-04）
+
+日志证据：
+
+- 开始节点 `memory.clause_a` = `{"level":4,"effective_date":"2008-12-01"}`（正确）；
+- 代码节点实际入参：`{"clause_a":{"clause_a":""},"clause_b":{"clause_b":""},"has_conflict":1}`；
+- 代码节点输出：`verdict=0`，`reason="clause_a.level 不可用（None）"`。
+
+结论：`has_conflict` 绑定正确；**Object 型 `clause_a` / `clause_b` 的绑定没有把整个对象传进代码节点**（常见于绑到 `session_vars.clause_a` 或对象 schema 的默认属性，而不是 `memory.clause_a`）。引擎行为正确，问题在平台输入映射。
+
+**推荐修复：改用扁平参数**，让平台绑定对象的标量属性（适配器原生支持）：
+
+| 代码节点参数 | 类型 | 绑定 |
+|---|---|---|
+| `has_conflict` | Integer | `memory.has_conflict` |
+| `a_level` | Integer | `memory.clause_a.level` |
+| `a_effective` | String | `memory.clause_a.effective_date` |
+| `a_scope` | String | `memory.clause_a.scope`（没有就省略） |
+| `b_level` | Integer | `memory.clause_b.level` |
+| `b_effective` | String | `memory.clause_b.effective_date` |
+| `b_scope` | String | `memory.clause_b.scope`（没有就省略） |
+
+- 如果变量选择器不能直接选 `memory.clause_a.level`：先加一个「变量赋值」节点把字段抽成 `a_level` 等变量，再引用。
+- 如果平台只能传字符串：把整个请求 JSON 放进开始 `query`，告诉我，我给适配器加 `json.loads` 兜底。
+- 判断/变量赋值节点里的 `answer` 目前是硬编码的「弃权：规则无法裁决，转人工」；M2 验收要输出代码节点的 `reason`（或按 0/1/2/3 分四支），否则无法证明引擎算对了。
+
+## 1.6 排错
 
 - **AgentArts.101595 / `Access to forbidden attribute is blocked: compile`**：平台沙箱禁止 `compile` 属性，旧版适配器里的 `re.compile` 会触发。**2026-11-04 已修复**：引擎改为零 import、手写日期解析，适配器不再包含任何 `import` 或 `compile`。请重新粘贴最新 `arbiter/agentarts_adapter.py`。
 - **三条都返回 0 / R0b**：先看 `clause_a` 在 `main(args)` 里是 dict 还是 str。如果是 JSON 字符串，告诉我，我 5 分钟给适配器加 `json.loads` 兜底。

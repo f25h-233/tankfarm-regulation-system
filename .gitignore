@@ -4,4 +4,6 @@ __pycache__/
 .venv/
 *.db
 *.db-journal
+*.log
+log.txt
 .superpowers/
