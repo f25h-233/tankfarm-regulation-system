@@ -4,6 +4,8 @@
 > 前置：M1 已 148 tests 全过；适配器 `arbiter/agentarts_adapter.py` 同时支持嵌套与扁平两种入参。
 >
 > **2026-11-04 更新：已确认 AgentArts 参数类型支持 `Object` / `Array<Object>`。走嵌套路径；扁平仍是后备。**
+>
+> **修复版工作流（可直接导入）：`integrations/agentarts/workflow_TEST_fixed_20261104.jsonl`**，说明见 `integrations/agentarts/README.md`。原 Object 绑定被平台压成 `{"clause_a": ""}`，修复版改用扁平标量 `a_level/a_effective/a_scope/b_*`，并把分支输出接到 `代码.reason`。
 
 ## 0. 先做一个决定：代码节点还是 HTTP 节点
 
