@@ -277,6 +277,46 @@ def arbitrate(payload):
 # ---------------------------------------------------------------------------
 # AgentArts code-node entry point
 # ---------------------------------------------------------------------------
+_JSON_WS = (" ", chr(9), chr(10), chr(13))
+
+
+def _json_escape(text):
+    """转义 JSON 字符串内容（不依赖 json 模块）。"""
+    out = []
+    for char in text:
+        code = ord(char)
+        if char == chr(34):
+            out.append(chr(92) + chr(34))
+        elif char == chr(92):
+            out.append(chr(92) + chr(92))
+        elif char == chr(10):
+            out.append(chr(92) + "n")
+        elif char == chr(13):
+            out.append(chr(92) + "r")
+        elif char == chr(9):
+            out.append(chr(92) + "t")
+        elif code < 32 or 0xD800 <= code <= 0xDFFF:
+            out.append(chr(92) + "u%04x" % code)
+        else:
+            out.append(char)
+    return "".join(out)
+
+
+def _trace_to_json(trace):
+    """把 engine trace 序列化成 JSON 字符串。"""
+    items = []
+    for entry in trace:
+        items.append(
+            '{"rule":"%s","hit":%s,"detail":"%s"}'
+            % (
+                _json_escape(str(entry.get("rule", ""))),
+                "true" if entry.get("hit") else "false",
+                _json_escape(str(entry.get("detail", ""))),
+            )
+        )
+    return "[" + ",".join(items) + "]"
+
+
 def _adapt_args(args):
     """Accept both nested clause objects and the flat AgentArts shape.
 
@@ -312,4 +352,9 @@ def _adapt_args(args):
 
 def main(args: dict) -> dict:
     result = arbitrate(_adapt_args(args))
-    return {"verdict": int(result["verdict"]), "reason": result["reason"]}
+    return {
+        "verdict": int(result["verdict"]),
+        "reason": result["reason"],
+        "rule_id": result["rule_id"],
+        "trace_json": _trace_to_json(result["trace"]),
+    }

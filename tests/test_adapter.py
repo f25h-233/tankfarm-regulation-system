@@ -1,6 +1,9 @@
 import ast
 import importlib.util
+import json
 from pathlib import Path
+
+import pytest
 
 from arbiter.rules import arbitrate
 from tests.cases import CASES
@@ -162,3 +165,33 @@ def test_adapter_returns_int_verdict_and_reason():
     assert isinstance(result["verdict"], int)
     assert not isinstance(result["verdict"], bool)
     assert isinstance(result["reason"], str) and result["reason"]
+
+
+def test_adapter_returns_rule_id_and_trace_json():
+    adapter = _load_adapter()
+    payload = CASES[0]["payload"]
+    expected = arbitrate(payload)
+    result = adapter.main(payload)
+    assert result["rule_id"] == expected["rule_id"] == "R2"
+    assert json.loads(result["trace_json"]) == expected["trace"]
+
+
+@pytest.mark.parametrize("case", CASES, ids=[case["name"] for case in CASES])
+def test_adapter_rule_id_and_trace_match_engine_for_all_cases(case):
+    adapter = _load_adapter()
+    expected = arbitrate(case["payload"])
+    for args in (case["payload"], _to_flat(case["payload"])):
+        result = adapter.main(args)
+        assert result["rule_id"] == case["rule_id"], case["name"]
+        assert json.loads(result["trace_json"]) == expected["trace"], case["name"]
+
+
+def test_trace_json_escapes_quotes_backslashes_and_control_chars():
+    adapter = _load_adapter()
+    trace = [{"rule": "R0", "hit": True, "detail": 'a"b\\c\nd\te'}]
+    assert json.loads(adapter._trace_to_json(trace)) == trace
+
+
+def test_trace_json_serializes_empty_trace():
+    adapter = _load_adapter()
+    assert adapter._trace_to_json([]) == "[]"

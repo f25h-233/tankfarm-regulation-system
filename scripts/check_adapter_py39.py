@@ -49,12 +49,26 @@ def main() -> int:
     for case in CASES:
         for shape, args in (("nested", case["payload"]), ("flat", to_flat(case["payload"]))):
             got = adapter.main(args)
-            if got.get("verdict") != case["verdict"]:
+            trace_ok = False
+            try:
+                trace = json.loads(got.get("trace_json", ""))
+                trace_ok = [entry["rule"] for entry in trace] == case["trace_rules"]
+            except Exception:
+                trace_ok = False
+            if (
+                got.get("verdict") != case["verdict"]
+                or got.get("rule_id") != case["rule_id"]
+                or not trace_ok
+            ):
                 failures.append(
                     {
                         "case": case["name"],
                         "shape": shape,
-                        "expected": case["verdict"],
+                        "expected": {
+                            "verdict": case["verdict"],
+                            "rule_id": case["rule_id"],
+                            "trace_rules": case["trace_rules"],
+                        },
                         "got": got,
                     }
                 )
