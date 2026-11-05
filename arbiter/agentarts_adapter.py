@@ -278,6 +278,7 @@ def arbitrate(payload):
 # AgentArts code-node entry point
 # ---------------------------------------------------------------------------
 _JSON_WS = (" ", chr(9), chr(10), chr(13))
+_JSON_VALUE_END = (" ", chr(9), chr(10), chr(13), ",", "}", "]")
 
 
 def _json_escape(text):
@@ -318,7 +319,7 @@ def _trace_to_json(trace):
 
 
 def _extract_conflict_flag(text):
-    """从 LLM 输出里提取最后一个 "has_conflict": 0/1；找不到返回 None。"""
+    """从 LLM 输出里提取最后一个完整的 "has_conflict": 0/1；找不到返回 None。"""
     if not isinstance(text, str):
         return None
     key = '"has_conflict"'
@@ -331,12 +332,20 @@ def _extract_conflict_flag(text):
             pos += 1
         if pos < length and text[pos] == ":":
             pos += 1
-            while pos < length and (text[pos] in _JSON_WS or text[pos] == '"'):
+            while pos < length and text[pos] in _JSON_WS:
+                pos += 1
+            quoted = False
+            if pos < length and text[pos] == '"':
+                quoted = True
                 pos += 1
             if pos < length and (text[pos] == "0" or text[pos] == "1"):
                 end = pos + 1
-                if end >= length or text[end] < "0" or text[end] > "9":
-                    found = int(text[pos])
+                if quoted:
+                    if end < length and text[end] == '"':
+                        found = int(text[pos])
+                else:
+                    if end >= length or text[end] in _JSON_VALUE_END:
+                        found = int(text[pos])
         index = text.find(key, index + 1)
     return found
 

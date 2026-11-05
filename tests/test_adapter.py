@@ -235,3 +235,14 @@ def test_main_explicit_valid_flag_wins_over_llm_text():
         "b_effective": "2018-06-01",
     }
     assert adapter.main(payload)["verdict"] == 3
+
+
+def test_extract_conflict_flag_rejects_numeric_prefixes():
+    adapter = _load_adapter()
+    assert adapter._extract_conflict_flag('"has_conflict": 0.5') is None
+    assert adapter._extract_conflict_flag('"has_conflict": 1e3') is None
+    assert adapter._extract_conflict_flag('"has_conflict": "0.5"') is None
+    assert adapter._extract_conflict_flag('"has_conflict": 10') is None
+    assert adapter._extract_conflict_flag('"has_conflict": 1') == 1
+    assert adapter._extract_conflict_flag('"has_conflict": "0"') == 0
+    assert adapter._extract_conflict_flag('{"has_conflict": 1}') == 1
