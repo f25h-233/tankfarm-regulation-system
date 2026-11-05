@@ -1,6 +1,6 @@
 # M2 交接（2026-11-05）
 
-> **下一会话入口：用户发送 `/SDD 开始 M2` 时，先读本文件，再读 `docs/m2-plan.md`、`docs/m2-status.md`、`docs/m2-agentarts-checklist.md`。**
+> **下一会话入口：先 `cd D:\github\College_Competitions\arbiter`，再发送 `/SDD 开始 M2`；先读本文件，再读 `docs/m2-plan.md`、`docs/m2-status.md`、`docs/m2-agentarts-checklist.md`。**
 > 不要重做 M1；M1/R4 已完成（148 tests，40 cases × 2 shapes，smoke 19/19）。
 
 ## 仓库
