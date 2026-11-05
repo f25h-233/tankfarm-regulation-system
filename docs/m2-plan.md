@@ -1,5 +1,7 @@
 # M2 计划 — AgentArts 对接
 
+> **交接入口：`docs/m2-handoff.md`（下一会话先读）。**
+>
 > **Spec §10 的 M2 定义**：AgentArts 对接——HTTP 节点调 `/arbitrate`，工作流里的代码节点换成 HTTP 节点；出口是「工作流跑通且结果与 M1 一致」。
 >
 > **当前状态**：代码节点路线已跑通 R2；HTTP 路线未开始。所以 M2 只完成了一部分。

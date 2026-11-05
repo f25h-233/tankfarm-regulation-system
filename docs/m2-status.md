@@ -1,5 +1,7 @@
 # M2 状态（2026-11-05）
 
+> 交接入口：`docs/m2-handoff.md`（下一会话先读）。
+
 ## 已通
 
 - 修复版工作流 `integrations/agentarts/workflow_TEST_fixed_20261104.jsonl` 已在平台导入并试运行；
