@@ -195,3 +195,43 @@ def test_trace_json_escapes_quotes_backslashes_and_control_chars():
 def test_trace_json_serializes_empty_trace():
     adapter = _load_adapter()
     assert adapter._trace_to_json([]) == "[]"
+
+
+def test_extract_conflict_flag_from_json_and_code_fence():
+    adapter = _load_adapter()
+    assert adapter._extract_conflict_flag('{"has_conflict": 1}') == 1
+    assert adapter._extract_conflict_flag('结论：\n```json\n{"has_conflict": 0}\n```') == 0
+    assert adapter._extract_conflict_flag('"has_conflict": "1"') == 1
+    assert adapter._extract_conflict_flag('"has_conflict": 10') is None
+    assert adapter._extract_conflict_flag('has_conflict: 1') is None
+    assert adapter._extract_conflict_flag(None) is None
+
+
+def test_extract_conflict_flag_takes_last_occurrence():
+    adapter = _load_adapter()
+    assert adapter._extract_conflict_flag('"has_conflict": 0 ... "has_conflict": 1') == 1
+
+
+def test_main_uses_llm_text_when_explicit_flag_absent():
+    adapter = _load_adapter()
+    payload = {
+        "input": '{"has_conflict": 1}',
+        "a_level": 4,
+        "a_effective": "2008-12-01",
+        "b_level": 4,
+        "b_effective": "2018-06-01",
+    }
+    assert adapter.main(payload)["verdict"] == 2
+
+
+def test_main_explicit_valid_flag_wins_over_llm_text():
+    adapter = _load_adapter()
+    payload = {
+        "has_conflict": 0,
+        "input": '{"has_conflict": 1}',
+        "a_level": 4,
+        "a_effective": "2008-12-01",
+        "b_level": 4,
+        "b_effective": "2018-06-01",
+    }
+    assert adapter.main(payload)["verdict"] == 3

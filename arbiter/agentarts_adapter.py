@@ -317,6 +317,46 @@ def _trace_to_json(trace):
     return "[" + ",".join(items) + "]"
 
 
+def _extract_conflict_flag(text):
+    """从 LLM 输出里提取最后一个 "has_conflict": 0/1；找不到返回 None。"""
+    if not isinstance(text, str):
+        return None
+    key = '"has_conflict"'
+    found = None
+    index = text.find(key)
+    while index != -1:
+        pos = index + len(key)
+        length = len(text)
+        while pos < length and text[pos] in _JSON_WS:
+            pos += 1
+        if pos < length and text[pos] == ":":
+            pos += 1
+            while pos < length and (text[pos] in _JSON_WS or text[pos] == '"'):
+                pos += 1
+            if pos < length and (text[pos] == "0" or text[pos] == "1"):
+                end = pos + 1
+                if end >= length or text[end] < "0" or text[end] > "9":
+                    found = int(text[pos])
+        index = text.find(key, index + 1)
+    return found
+
+
+def _resolve_has_conflict(args, adapted):
+    """显式 has_conflict 优先；无效时从 LLM 文本兜底提取。"""
+    if not isinstance(args, dict):
+        return adapted
+    explicit = adapted.get("has_conflict")
+    if normalize_conflict_flag(explicit) is not None:
+        return adapted
+    for source in ("input", "raw_output", "query"):
+        candidate = _extract_conflict_flag(args.get(source))
+        if candidate is not None:
+            adapted = dict(adapted)
+            adapted["has_conflict"] = candidate
+            return adapted
+    return adapted
+
+
 def _adapt_args(args):
     """Accept both nested clause objects and the flat AgentArts shape.
 
@@ -351,7 +391,9 @@ def _adapt_args(args):
 
 
 def main(args: dict) -> dict:
-    result = arbitrate(_adapt_args(args))
+    adapted = _adapt_args(args)
+    adapted = _resolve_has_conflict(args, adapted)
+    result = arbitrate(adapted)
     return {
         "verdict": int(result["verdict"]),
         "reason": result["reason"],
