@@ -118,6 +118,82 @@ def test_validate_rejects_missing_endpoint():
         script.validate(workflow)
 
 
+def test_formatted_mode_adds_code_node_and_readable_answer():
+    script, (_resources, workflow) = _load_raw()
+    script.build_http_workflow(
+        workflow,
+        "https://example.test",
+        format_output=True,
+        new_id="00000000-0000-0000-0000-000000000006",
+    )
+    assert script.validate(workflow, format_output=True) is True
+    dsl = workflow["dsl"]
+    assert [node["type"] for node in dsl["nodes"]] == [
+        "Start",
+        "Http",
+        "Code",
+        "SetVariable",
+        "Aggregation",
+        "End",
+    ]
+    http = dsl["nodes"][1]
+    code = dsl["nodes"][2]
+    set_var = dsl["nodes"][3]
+    assert code["inputs"][0]["value"]["content"] == {
+        "ref_node_id": http["id"],
+        "ref_var_name": "body",
+        "source": "system",
+    }
+    right = set_var["configs"]["settings"][0]["right"]["value"]["content"]
+    assert right == {
+        "ref_node_id": code["id"],
+        "ref_var_name": "answer",
+        "source": "user",
+    }
+
+
+def test_formatter_code_turns_json_into_readable_answer():
+    script, _loaded = _load_raw()
+    namespace = {}
+    exec(script.FORMATTER_CODE, namespace)
+    body = json.dumps(
+        {
+            "verdict": 2,
+            "winner": "b",
+            "rule_id": "R2",
+            "reason": "同层级，新法优于旧法：B 生效更晚（2018-06-01 > 2008-12-01）",
+            "trace": [],
+        },
+        ensure_ascii=False,
+    )
+    result = namespace["main"]({"input": body})
+    assert result["answer"] == (
+        "B 优先（规则 R2）：同层级，新法优于旧法："
+        "B 生效更晚（2018-06-01 > 2008-12-01）"
+    )
+    assert result["verdict"] == 2
+    assert result["rule_id"] == "R2"
+
+
+def test_formatter_prefixes_abstention():
+    script, _loaded = _load_raw()
+    namespace = {}
+    exec(script.FORMATTER_CODE, namespace)
+    body = json.dumps(
+        {
+            "verdict": 0,
+            "winner": None,
+            "rule_id": "R2/R4",
+            "reason": "规则冲突：特别法指向 A，新法指向 B，现行法未规定二者优先顺序，转人工",
+            "trace": [],
+        },
+        ensure_ascii=False,
+    )
+    result = namespace["main"]({"input": body})
+    assert result["answer"].startswith("弃权，转人工（规则 R2/R4）：")
+    assert result["verdict"] == 0
+
+
 def test_cli_writes_a_valid_workflow(tmp_path):
     script, _loaded = _load_raw()
     output = tmp_path / "workflow_http.jsonl"

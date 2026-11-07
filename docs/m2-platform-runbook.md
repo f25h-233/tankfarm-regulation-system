@@ -115,11 +115,16 @@ python scripts/smoke_http.py --base-url https://xxxx.cpolar.top
 
 ### 2. AgentArts HTTP 节点（inline）
 
-**预构建文件（推荐）**：`integrations/agentarts/workflow_HTTP_by_ids_20261107.jsonl`
+**预构建文件**：
 
-- 结构：Start → HTTP请求 → End；End 的 `answer` 直接接 HTTP 的 `body`
+- 证据版（原始 JSON）：`integrations/agentarts/workflow_HTTP_by_ids_20261107.jsonl`
+- 演示版（中文结论）：`integrations/agentarts/workflow_HTTP_by_ids_fmt_20261107.jsonl`
+
+- 结构：Start → HTTP请求 → [格式化 Code] → 变量赋值 → 变量聚合 → End
 - HTTP 节点已填：POST、域名（当前 pinggy 隧道）、路径 `/arbitrate/by-ids`、body `{"has_conflict":1,"clause_a_id":"demo-c1","clause_b_id":"demo-c2"}`、JSON、无需鉴权
-- 导入后直接试运行；End 的 `answer` 应显示完整 JSON，含 `"verdict":2`、`"rule_id":"R2"`、`"trace":[...]`
+- 证据版 End 的 `answer` 是完整 JSON，含 `"verdict":2`、`"rule_id":"R2"`、`"trace":[...]`
+- 演示版 End 的 `answer` 是中文结论：`B 优先（规则 R2）：同层级，新法优于旧法：B 生效更晚（2018-06-01 > 2008-12-01）`
+- 原始 JSON 仍保留在 HTTP 节点调用详情里，证据版可直接截图
 - 域名是临时隧道，60 分钟过期；过期后用 `python scripts/build_http_workflow.py --endpoint <新地址> ...` 重新生成
 
 - 探测平台是否有 HTTP 节点。
