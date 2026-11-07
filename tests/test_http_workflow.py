@@ -31,7 +31,7 @@ def test_raw_export_contains_http_node():
     assert http["configs"]["request_type"] == "JSON"
 
 
-def test_builds_minimal_start_http_end_workflow():
+def test_builds_http_answer_chain():
     script, (_resources, workflow) = _load_raw()
     body = '{"has_conflict":1,"clause_a_id":"demo-c1","clause_b_id":"demo-c2"}'
     script.build_http_workflow(
@@ -42,23 +42,39 @@ def test_builds_minimal_start_http_end_workflow():
     )
     assert script.validate(workflow) is True
     dsl = workflow["dsl"]
-    assert [node["type"] for node in dsl["nodes"]] == ["Start", "Http", "End"]
+    assert [node["type"] for node in dsl["nodes"]] == [
+        "Start",
+        "Http",
+        "SetVariable",
+        "Aggregation",
+        "End",
+    ]
     http = dsl["nodes"][1]
+    set_var = dsl["nodes"][2]
+    agg = dsl["nodes"][3]
+    end = dsl["nodes"][4]
     assert http["configs"]["endpoint"] == "https://example.test"
     assert http["configs"]["path"] == "/arbitrate/by-ids"
     assert http["configs"]["request_body"] == body
     assert [item["name"] for item in http["inputs"]] == ["query", "headers"]
-    end = dsl["nodes"][2]
-    answer = next(item for item in end["inputs"] if item["name"] == "answer")
-    assert answer["value"]["content"] == {
+    right = set_var["configs"]["settings"][0]["right"]["value"]["content"]
+    assert right == {
         "ref_node_id": http["id"],
         "ref_var_name": "body",
+        "source": "system",
+    }
+    answer = next(item for item in end["inputs"] if item["name"] == "answer")
+    assert answer["value"]["content"] == {
+        "ref_node_id": agg["id"],
+        "ref_var_name": "group1",
         "source": "user",
     }
-    assert dsl["configs"]["memory"] == []
+    assert [entry["name"] for entry in dsl["configs"]["memory"]] == ["answer"]
     assert [(edge["source"], edge["target"]) for edge in dsl["edges"]] == [
         (dsl["nodes"][0]["id"], http["id"]),
-        (http["id"], end["id"]),
+        (http["id"], set_var["id"]),
+        (set_var["id"], agg["id"]),
+        (agg["id"], end["id"]),
     ]
 
 
