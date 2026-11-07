@@ -115,6 +115,13 @@ python scripts/smoke_http.py --base-url https://xxxx.cpolar.top
 
 ### 2. AgentArts HTTP 节点（inline）
 
+**预构建文件（推荐）**：`integrations/agentarts/workflow_HTTP_by_ids_20261107.jsonl`
+
+- 结构：Start → HTTP请求 → End；End 的 `answer` 直接接 HTTP 的 `body`
+- HTTP 节点已填：POST、域名（当前 pinggy 隧道）、路径 `/arbitrate/by-ids`、body `{"has_conflict":1,"clause_a_id":"demo-c1","clause_b_id":"demo-c2"}`、JSON、无需鉴权
+- 导入后直接试运行；End 的 `answer` 应显示完整 JSON，含 `"verdict":2`、`"rule_id":"R2"`、`"trace":[...]`
+- 域名是临时隧道，60 分钟过期；过期后用 `python scripts/build_http_workflow.py --endpoint <新地址> ...` 重新生成
+
 - 探测平台是否有 HTTP 节点。
 - 可用的配置：`POST {base}/arbitrate`，Header `Content-Type: application/json`，body 用 R2 的 JSON。
 - 记录 `verdict=2` / `reason` / `trace`；截图 `docs/evidence/m2/mg3-http-node.png`。
