@@ -157,6 +157,16 @@ python scripts/smoke_http.py --base-url https://xxxx.cpolar.top
 
 > 本轮 M2 出口不依赖 MG-4；但在提交/答辩前必须完成并留证。
 
+## 实测记录（2026-11-07）
+
+| Gate | 结果 | 证据 |
+|---|---|---|
+| MG-2 LLM 端到端 | 通过；最终 answer 为 R2 reason | `mg2-llm-e2e.png` |
+| MG-3 HTTP inline | 通过；HTTP 200，body 含 `verdict=2` / `rule_id=R2` / `trace` | `mg3-http-node.png` |
+| MG-3b by-ids | 通过；格式化 answer = `B 优先（规则 R2）：同层级，新法优于旧法：B 生效更晚（2018-06-01 > 2008-12-01）` | `mg3b-by-ids.png` |
+| MG-1 六例 | 用户报告通过；六张截图待归档 | 待补 |
+| MG-4 ECS | 未执行（演示前硬门槛） | 待补 |
+
 ## 回报模板
 
 ```text
