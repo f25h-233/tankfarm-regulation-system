@@ -4,7 +4,7 @@
 
 > 感知 → 规程 → **判定** → 派发 → 执行 → 回流
 
-本仓库当前实现**第 3 层「判定」中的确定性效力仲裁引擎**（R1 层级 / R2 时间 / R4 特别法 + 弃权）：给定两条冲突条款的元数据，判定哪一条优先适用；判不了就明确弃权（`verdict=0`）转人工。第 4–6 层与 AgentArts 编排在后续里程碑。
+本仓库当前实现**第 3 层「判定」中的确定性效力仲裁引擎**（R1 层级 / R2 时间 / R4 特别法 + 弃权）：给定两条冲突条款的元数据，判定哪一条优先适用；判不了就明确弃权（`verdict=0`）转人工。第 4–6 层在后续里程碑；AgentArts 编排（M2）已完成，见 [`docs/M2-delivery-report.md`](docs/M2-delivery-report.md)。
 
 > **首期 demo 切片 = M1（引擎）+ M2（AgentArts 编排）+ M3（2 份真规程 + 5–10 组手搓冲突）。**
 > M1 单独只是引擎层，不是完整 demo；真实规程数据在 M3 入库。
@@ -115,12 +115,43 @@ python scripts/build_adapter.py --check  # 校验生成物是否最新
 
 嵌套字段优先；扁平参数只补缺失字段。`scope` 对应扁平参数 `a_scope` / `b_scope`。两种形状有参数化对拍测试。
 
-在 AgentArts 侧把输出参数 `verdict` 声明为 **Integer**、`reason` 声明为 String，并把这两个名字与 `main` 返回的 key 保持逐字一致。
+在 AgentArts 侧把输出参数 `verdict` 声明为 **Integer**、`reason` / `rule_id` / `trace_json` 声明为 String，并把名字与 `main` 返回的 key 保持逐字一致。
 
 用真实 3.9 解释器对拍（嵌套 + 扁平两种形状）：
 
 ```bash
 python3.9 scripts/check_adapter_py39.py
+```
+
+## M2：AgentArts 对接
+
+M2 已完成（223 passed）。平台截图证据在 `docs/evidence/m2/`，验收报告见 [`docs/M2-delivery-report.md`](docs/M2-delivery-report.md)。
+
+| 文件 | 用途 |
+|---|---|
+| `integrations/agentarts/workflow_MG1_*.jsonl`（六版） | A 路线六例；记忆变量已预填，answer 自带 `verdict / rule_id / reason / trace` |
+| `integrations/agentarts/workflow_E2E_llm_20261105.jsonl` | LLM 端到端；LLM 只输出 `has_conflict` |
+| `integrations/agentarts/workflow_HTTP_by_ids_20261107.jsonl` | B 路线证据版；answer = 原始 JSON |
+| `integrations/agentarts/workflow_HTTP_by_ids_fmt_20261107.jsonl` | B 路线演示版；answer = 中文结论 |
+| `docs/m2-platform-runbook.md` | 平台 Manual Gate 操作单 + 实测记录 |
+| `docs/m2-http-deployment.md` | cpolar/pinggy/ECS 部署 |
+
+生成与验证：
+
+```bash
+# 六版 MG-1（记忆变量预填 + 调试输出）
+python scripts/build_mg1_workflows.py \
+  --input integrations/agentarts/workflow_TEST_fixed_20261104.jsonl \
+  --out-dir integrations/agentarts
+
+# HTTP 工作流（换域名后重跑；--format 生成中文结论版）
+python scripts/build_http_workflow.py \
+  --input integrations/agentarts/workflow_TEST_20261107154823.jsonl \
+  --output integrations/agentarts/workflow_HTTP_by_ids_fmt_20261107.jsonl \
+  --endpoint http://<host>:8000 --format
+
+# 13 项真实 HTTP 冒烟
+python scripts/smoke_http.py --base-url http://<host>:8000
 ```
 
 ## 测试
@@ -134,13 +165,18 @@ python -m pytest -q
 - `tests/test_persistence.py`：条款级覆盖/文档级继承、scope 透传、seed 幂等
 - `tests/test_api.py`：五个端点、非法 body 仍 200、by-ids 与 inline 同源、R4 冲突弃权
 - `tests/test_adapter.py`：生成物最新、3.9 语法、仅标准库、40 例 × 嵌套/扁平双形状对拍
+- `tests/test_workflow_patch.py`：test / llm 两个工作流变体的 memory/input/output/ref 检查
+- `tests/test_m2_crosscheck.py`：六例引擎/适配器/HTTP 对拍
+- `tests/test_smoke_http.py`：13 项冒烟（含超时 / 空库 / 警告页）
+- `tests/test_http_workflow.py`：HTTP raw / formatted 工作流生成器
+- `tests/test_mg1_workflows.py`：六版 MG-1 工作流生成器与引擎对拍
 
 ## 里程碑
 
 | 里程碑 | 内容 | 状态 |
 |---|---|---|
 | M1 | 引擎 + 数据模型 + API + 测试 + 适配器；R1/R2/R4 | ✅ 完成（148 项测试；40 例 × 2 入参形状；含 R4/R2 冲突弃权） |
-| M2 | AgentArts 对接：HTTP 节点调 `/arbitrate`，或代码节点粘适配器 | 待做 |
+| M2 | AgentArts 对接：代码节点 / LLM 端到端 / HTTP 节点 | ✅ 完成（223 项测试；六例 + LLM + HTTP inline/by-ids；ECS 演示前门槛） |
 | M3 | 真实条款入库（2 份真规程 + 5–10 组手搓冲突） | 待做 |
 | M4+ | 派发 / 执行 / 回流（第 4–6 层） | 待做 |
 
