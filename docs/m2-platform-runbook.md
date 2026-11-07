@@ -31,6 +31,22 @@
 
 ### 六条用例
 
+**预构建六版（推荐）**：`workflow_MG1_R2_20261107.jsonl`、`workflow_MG1_R4_20261107.jsonl`、`workflow_MG1_R2R4_20261107.jsonl`、`workflow_MG1_R0_20261107.jsonl`、`workflow_MG1_R0b_20261107.jsonl`、`workflow_MG1_R3_20261107.jsonl`。
+
+每个文件已经：
+
+- 把该用例的 7 个记忆变量写成默认值（导入后不用手改）
+- 去掉装饰性 LLM 节点（`Start → 代码 → 调试输出 → 判断 → 变量赋值/聚合 → 结束`）
+- 在代码节点后加了一个零 import 的「调试输出」节点；End 的 answer 直接显示：
+
+```text
+verdict=2 | rule_id=R2
+理由：同层级，新法优于旧法：B 生效更晚（2018-06-01 > 2008-12-01）
+依据链：[{"rule":"R0",...}]
+```
+
+逐条导入、运行、截图即可，不需要手工填记忆变量或复制调试信息。
+
 逐条把 7 个记忆变量改成下表值，运行一次。
 
 | # | 用例 | has_conflict | a_level | a_effective | a_scope | b_level | b_effective | b_scope | 期望 verdict | 期望 rule_id | reason 关键词 | trace 规则序列 |
