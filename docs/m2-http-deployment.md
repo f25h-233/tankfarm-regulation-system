@@ -28,18 +28,15 @@ python scripts/smoke_http.py --base-url http://127.0.0.1:8000
 
 ## 3. 华为云 ECS（演示前硬门槛）
 
-1. 购买按量计费小规格 ECS（Ubuntu 22.04），绑定弹性公网 IP。
-2. 安全组入方向放行 TCP 8000。
-3. 安装 Docker，拉取/上传仓库后：
+**完整操作单：[`m2-ecs-deployment.md`](m2-ecs-deployment.md)**（购买、SSH、Docker、构建、启动、冒烟、重启持久化、AgentArts 重新生成、排错）。
 
-```bash
-docker build -t arbiter:0.1.0 .
-docker run -d --name arbiter -p 8000:8000 -v arbiter-data:/data arbiter:0.1.0
-curl http://<EIP>:8000/health
-```
+要点：
 
+1. 按需计费 ECS（Ubuntu 22.04，2 vCPU / 4 GB 左右），绑定弹性公网 IP。
+2. 安全组入方向：TCP 22（你的 IP）、TCP 8000（0.0.0.0/0）。
+3. 安装 Docker，上传/克隆仓库，`docker build` + `docker run`（先 seed 再 uvicorn）。
 4. 用 `scripts/smoke_http.py --base-url http://<EIP>:8000` 复跑 13 项。
-5. 在 `docs/M2-delivery-report.md` 记录 ECS 复跑日期与结果。
+5. 用 ECS 地址重新生成 HTTP 工作流，并在 `docs/M2-delivery-report.md` 记录日期与结果。
 
 ## 4. AgentArts HTTP 节点配置
 

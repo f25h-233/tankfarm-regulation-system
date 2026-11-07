@@ -21,7 +21,8 @@
 ## 下一步（按顺序）
 
 1. **ECS 部署（演示前硬门槛）**
-   - 按 `docs/m2-http-deployment.md`：`docker build` + `docker run`（先 seed 再 uvicorn）
+   - 完整操作单：`docs/m2-ecs-deployment.md`（购买/SSH/Docker/构建/启动/冒烟/重启持久化/排错）
+   - 摘要：`docker build` + `docker run`（先 seed 再 uvicorn）
    - 首启 / 重启 / volume 持久化各验一次
    - `python scripts/smoke_http.py --base-url http://<EIP>:8000` → 13/13
    - 用新地址重新生成 HTTP 工作流：
@@ -41,7 +42,8 @@
 |---|---|
 | `docs/M2-delivery-report.md` | M2 验收、六例实测、路线决策、限制 |
 | `docs/m2-platform-runbook.md` | 平台操作单 + 实测记录 |
-| `docs/m2-http-deployment.md` | cpolar/pinggy/ECS 部署 |
+| `docs/m2-http-deployment.md` | cpolar/pinggy 临时隧道 |
+| `docs/m2-ecs-deployment.md` | **ECS 完整部署操作单** |
 | `docs/evidence/m2/` | 平台截图证据 |
 | `integrations/agentarts/workflow_MG1_*.jsonl` | 六版 MG-1（记忆变量预填 + 调试输出） |
 | `integrations/agentarts/workflow_HTTP_by_ids*.jsonl` | B 路线证据版 / 演示版 |

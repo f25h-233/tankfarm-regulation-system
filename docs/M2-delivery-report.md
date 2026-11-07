@@ -92,7 +92,7 @@ Start → 大模型（只输出 has_conflict）→ 代码（仲裁）→ 变量�
 
 ## 6. 已知限制与未完成
 
-1. **ECS（MG-4）未执行**：演示前硬门槛。临时 pinggy 隧道 60 分钟过期，不能用于答辩；需按 `docs/m2-http-deployment.md` 在华为云 ECS 上 `docker build/run`，并复跑 13 项冒烟。
+1. **ECS（MG-4）未执行**：演示前硬门槛。临时 pinggy 隧道 60 分钟过期，不能用于答辩；需按 `docs/m2-ecs-deployment.md` 在华为云 ECS 上 `docker build/run`，并复跑 13 项冒烟（`docs/m2-http-deployment.md` 是临时隧道版）。
 2. **M2 数据仍是种子数据**：`arbiter/seed_data.py` 全部标注“M1 种子数据，非真实规程”；真实规程入库是 M3。
 3. **效力层级 1–6 是刻意近似**：答辩必须说明；真实《立法法》体系中地方性法规与部门规章同位阶等。
 4. **B 路线元数据选择**：by-ids 的 clause id 目前是人工替身；真实检索/寻址是 M3/M4。
@@ -114,7 +114,7 @@ ea43149 feat: expose rule_id and trace_json from AgentArts adapter
 
 ## 8. 下一里程碑入口
 
-1. **ECS（演示前硬门槛）**：按 `docs/m2-http-deployment.md` 部署；13/13 冒烟；记录日期。
+1. **ECS（演示前硬门槛）**：按 `docs/m2-ecs-deployment.md` 部署；13/13 冒烟；记录日期。
 2. **M3**：2 份真规程 + 5–10 组手搓冲突；用 `docs/m3-*` 模板；学姐选材。
 3. **竞赛材料**：报名 11-30、初赛 12 月；先冻结「六层系统 + M1/M2 demo」叙事。
 
