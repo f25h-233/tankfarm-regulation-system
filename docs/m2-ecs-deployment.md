@@ -3,7 +3,8 @@
 > 目标：把 `arbiter` FastAPI 服务部署到华为云 ECS，给 AgentArts HTTP 节点一个**稳定、公网可达**的地址。
 > 本轮 M2 证据用的是临时 pinggy 隧道（60 分钟过期）；**答辩前必须换成 ECS**。
 >
-> 占位符：`<EIP>` = ECS 弹性公网 IP；`<KEY>` = 你下载的 SSH 私钥文件名。
+> 占位符：`<EIP>` = ECS 弹性公网 IP；`<KEY>` = SSH 私钥（仅密钥对登录用）。
+> 2026-11-08 实测：**没有 .pem 也能用密码登录**（`ssh -o PubkeyAuthentication=no root@<EIP>`）；本文默认走密码，密钥对作为可选路径。
 
 ## 0. 准备清单
 
@@ -11,7 +12,7 @@
 - 一台按量计费 ECS：Ubuntu 22.04 64 位，2 vCPU / 4 GB 左右，系统盘 40 GB
 - 弹性公网 IP（EIP），按带宽 5 Mbit/s 左右即可
 - 安全组入方向：TCP 22（你的公网 IP）、TCP 8000（0.0.0.0/0，AgentArts 出口 IP 未知）
-- SSH 密钥对（创建 ECS 时新建并下载 `.pem`）
+- 登录方式：**密码**（推荐，省事；本文默认）或密钥对（`.pem` 只在创建时下载一次）
 
 ## 1. 购买并登录 ECS
 
@@ -27,14 +28,24 @@
 8. 登录凭证：想省事直接选 **密码**；选 **密钥对** 就必须在创建时把 `.pem` 下载下来（只给一次）。
 9. 购买后等状态变为“运行中”，记下 **EIP**。
 
-Windows Git Bash 登录（华为云 Ubuntu 通常 `root`；若拒绝再试 `ubuntu`）：
+Windows Git Bash 登录（华为云 Ubuntu 默认用户名 `root`）：
+
+**方式 A：密码登录（推荐，当前已实测）**
+
+```bash
+ssh -o PubkeyAuthentication=no root@<EIP>
+```
+
+输入重置密码时设置的密码。
+
+**方式 B：密钥对登录（可选）**
 
 ```bash
 chmod 600 /c/Users/qwe13/Downloads/<KEY>.pem
 ssh -o StrictHostKeyChecking=accept-new -i /c/Users/qwe13/Downloads/<KEY>.pem root@<EIP>
 ```
 
-> SSH 卡住/报错先看专页：[`ecs-ssh-green-channel.md`](ecs-ssh-green-channel.md)（**没有 .pem 的三条出路**、权限、用户名、安全组、CloudShell 兜底、报错对照表）。
+> 没有 `.pem` / SSH 报错先看专页：[`ecs-ssh-green-channel.md`](ecs-ssh-green-channel.md)（**没有 .pem 的三条出路**、权限、用户名、安全组、CloudShell 兜底、报错对照表）。
 
 ## 2. 安装 Docker（服务器上）
 
@@ -58,9 +69,10 @@ Windows Git Bash：
 cd D:/github/College_Competitions
 tar --exclude=.git --exclude=.superpowers --exclude=docs/evidence --exclude=__pycache__ \
   -czf arbiter.tar.gz arbiter
-scp -o StrictHostKeyChecking=accept-new -i /c/Users/qwe13/Downloads/<KEY>.pem \
-  arbiter.tar.gz root@<EIP>:/root/
+scp -o StrictHostKeyChecking=accept-new arbiter.tar.gz root@<EIP>:/root/
 ```
+
+> 密码登录会在 `scp` 时提示输入密码；密钥对登录则在 `scp` 加 `-i /c/Users/qwe13/Downloads/<KEY>.pem`。
 
 服务器：
 

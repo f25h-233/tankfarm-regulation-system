@@ -1,7 +1,8 @@
 # ECS SSH 绿色通道（Windows 11 + Git Bash）
 
 > 华为云官方把「用 .pem 登录」拆成了多页文档 + 多层控制台；这里只保留一条最短路径。
-> 目标：在 Git Bash 里用 `.pem` 登录华为云 Ubuntu ECS。默认用户名 **root**（官方文档明确：Linux ECS 用户名 root）。
+> 目标：在 Git Bash 里登录华为云 Ubuntu ECS。默认用户名 **root**（官方文档明确：Linux ECS 用户名 root）。
+> **2026-11-08 实测：没有 `.pem` 时，`ssh -o PubkeyAuthentication=no root@<EIP>` + 重置密码可以正常登录；优先走这条。**
 
 ## ⚠️ 没有 .pem？先看这里
 
