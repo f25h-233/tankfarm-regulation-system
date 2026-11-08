@@ -35,7 +35,7 @@ python scripts/smoke_http.py --base-url http://127.0.0.1:8000
 1. 按需计费 ECS（Ubuntu 22.04，2 vCPU / 4 GB 左右），绑定弹性公网 IP。
 2. 安全组入方向：TCP 22（你的 IP）、TCP 8000（0.0.0.0/0）。
 3. 安装 Docker，上传/克隆仓库，`docker build` + `docker run`（先 seed 再 uvicorn）。
-4. 用 `scripts/smoke_http.py --base-url http://<EIP>:8000` 复跑 13 项。
+4. 用 `scripts/smoke_http.py --base-url http://1.95.183.6:8000` 复跑 13 项。
 5. 用 ECS 地址重新生成 HTTP 工作流，并在 `docs/M2-delivery-report.md` 记录日期与结果。
 
 ## 4. AgentArts HTTP 节点配置

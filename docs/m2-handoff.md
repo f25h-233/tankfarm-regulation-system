@@ -24,9 +24,9 @@
    - 完整操作单：`docs/m2-ecs-deployment.md`（购买/SSH/Docker/构建/启动/冒烟/重启持久化/排错）
    - 摘要：`docker build` + `docker run`（先 seed 再 uvicorn）
    - 首启 / 重启 / volume 持久化各验一次
-   - `python scripts/smoke_http.py --base-url http://<EIP>:8000` → 13/13
+   - `python scripts/smoke_http.py --base-url http://1.95.183.6:8000` → 13/13
    - 用新地址重新生成 HTTP 工作流：
-     `python scripts/build_http_workflow.py --input integrations/agentarts/workflow_TEST_20261107154823.jsonl --output integrations/agentarts/workflow_HTTP_by_ids_fmt_20261107.jsonl --endpoint http://<EIP>:8000 --format`
+     `python scripts/build_http_workflow.py --input integrations/agentarts/workflow_TEST_20261107154823.jsonl --output integrations/agentarts/workflow_HTTP_by_ids_fmt_20261107.jsonl --endpoint http://1.95.183.6:8000 --format`
    - 记录日期与结果到 `docs/M2-delivery-report.md`
 2. **M3：真实规程入库**
    - 2 份真规程 + 5–10 组手搓冲突；按 `docs/m3-*` 模板

@@ -2,7 +2,7 @@
 
 > 华为云官方把「用 .pem 登录」拆成了多页文档 + 多层控制台；这里只保留一条最短路径。
 > 目标：在 Git Bash 里登录华为云 Ubuntu ECS。默认用户名 **root**（官方文档明确：Linux ECS 用户名 root）。
-> **2026-11-08 实测：没有 `.pem` 时，`ssh -o PubkeyAuthentication=no root@<EIP>` + 重置密码可以正常登录；优先走这条。**
+> **2026-11-08 实测：没有 `.pem` 时，`ssh -o PubkeyAuthentication=no root@1.95.183.6` + 重置密码可以正常登录；优先走这条。**
 
 ## ⚠️ 没有 .pem？先看这里
 
@@ -20,7 +20,7 @@
 4. Git Bash：
 
 ```bash
-ssh -o PubkeyAuthentication=no root@<EIP>
+ssh -o PubkeyAuthentication=no root@1.95.183.6
 ```
 
 输入刚设置的密码。
@@ -83,14 +83,14 @@ icacls "$(cygpath -w ~/.ssh/arbiter.pem)" /grant:r "$USERNAME:F"
 ## 2. 登录（最短命令）
 
 ```bash
-ssh -o StrictHostKeyChecking=accept-new -i ~/.ssh/arbiter.pem root@<EIP>
+ssh -o StrictHostKeyChecking=accept-new -i ~/.ssh/arbiter.pem root@1.95.183.6
 ```
 
 第一次会问 `Are you sure you want to continue connecting?` → 输 `yes`。
 
 成功标志：提示符变成 `root@<主机名>:~#`。
 
-> 如果 `root` 被拒，再试一次 `ubuntu@<EIP>`（少数 Ubuntu 镜像）；但华为云官方文档写的是 root。
+> 如果 `root` 被拒，再试一次 `ubuntu@1.95.183.6`（少数 Ubuntu 镜像）；但华为云官方文档写的是 root。
 
 ## 3. 登录后 30 秒自检
 
@@ -107,7 +107,7 @@ curl -s ifconfig.me   # 应显示 EIP
 
 ```text
 Host arbiter-ecs
-  HostName <EIP>
+  HostName 1.95.183.6
   User root
   IdentityFile ~/.ssh/arbiter.pem
   StrictHostKeyChecking accept-new
@@ -128,7 +128,7 @@ ssh arbiter-ecs
 | `UNPROTECTED PRIVATE KEY FILE` | .pem 权限太开 | §1 的 `chmod 600` + `icacls` |
 | `Connection timed out` | 没 EIP / 安全组没放 22 / 实例没运行 | 查 EIP、安全组 22、实例状态 |
 | `Connection refused` | 22 端口没服务（少见） | 用控制台 CloudShell/VNC 登录后 `systemctl status ssh` |
-| `Host key verification failed` | 换过 EIP，旧 host key 缓存 | `ssh-keygen -R <EIP>` 再连 |
+| `Host key verification failed` | 换过 EIP，旧 host key 缓存 | `ssh-keygen -R 1.95.183.6` 再连 |
 | `Load key ... invalid format` | 拿成了 `.ppk` / 不是 PEM | 重新下载 `.pem`；PuTTY 的 `.ppk` 不能直接给 OpenSSH |
 | `Too many authentication failures` | 本机太多 key 被依次尝试 | 加 `-o IdentitiesOnly=yes` |
 | `No such file or directory` | 路径不对 | 用 `~/.ssh/arbiter.pem`，不要用 Windows 反斜杠路径 |
@@ -136,12 +136,12 @@ ssh arbiter-ecs
 调试命令（看它到底卡在哪一步）：
 
 ```bash
-ssh -vvv -o IdentitiesOnly=yes -i ~/.ssh/arbiter.pem root@<EIP> 2>&1 | tail -40
+ssh -vvv -o IdentitiesOnly=yes -i ~/.ssh/arbiter.pem root@1.95.183.6 2>&1 | tail -40
 ```
 
 重点看三行：
 
-- `Connecting to <EIP> port 22` → 网络/安全组
+- `Connecting to 1.95.183.6 port 22` → 网络/安全组
 - `Server accepts key` → 密钥被接受
 - `Permission denied (publickey)` → 用户名或绑定问题
 
@@ -168,7 +168,7 @@ tar --exclude=.git --exclude=.superpowers --exclude=docs/evidence --exclude=__py
   -czf arbiter.tar.gz arbiter
 
 scp -o StrictHostKeyChecking=accept-new -i ~/.ssh/arbiter.pem \
-  arbiter.tar.gz root@<EIP>:/root/
+  arbiter.tar.gz root@1.95.183.6:/root/
 ```
 
 服务器上：
@@ -184,7 +184,7 @@ cd /root && tar -xzf arbiter.tar.gz && cd arbiter
 mkdir -p ~/.ssh
 cp /c/Users/qwe13/Downloads/<KEY>.pem ~/.ssh/arbiter.pem
 chmod 600 ~/.ssh/arbiter.pem
-ssh -o StrictHostKeyChecking=accept-new -i ~/.ssh/arbiter.pem root@<EIP>
+ssh -o StrictHostKeyChecking=accept-new -i ~/.ssh/arbiter.pem root@1.95.183.6
 
 # 登录成功后
 whoami

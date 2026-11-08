@@ -168,7 +168,7 @@ python scripts/smoke_http.py --base-url https://xxxx.cpolar.top
 
 1. ECS 上 `docker build` + `docker run`（先 seed 再 uvicorn）。
 2. 首次启动、重启、volume 持久化各验一次。
-3. `python scripts/smoke_http.py --base-url http://<EIP>:8000` → 13/13。
+3. `python scripts/smoke_http.py --base-url http://1.95.183.6:8000` → 13/13。
 4. 把日期与结果写进 `docs/M2-delivery-report.md`。
 
 > 本轮 M2 出口不依赖 MG-4；但在提交/答辩前必须完成并留证。

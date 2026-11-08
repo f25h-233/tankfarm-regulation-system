@@ -3,8 +3,8 @@
 > 目标：把 `arbiter` FastAPI 服务部署到华为云 ECS，给 AgentArts HTTP 节点一个**稳定、公网可达**的地址。
 > 本轮 M2 证据用的是临时 pinggy 隧道（60 分钟过期）；**答辩前必须换成 ECS**。
 >
-> 占位符：`<EIP>` = ECS 弹性公网 IP；`<KEY>` = SSH 私钥（仅密钥对登录用）。
-> 2026-11-08 实测：**没有 .pem 也能用密码登录**（`ssh -o PubkeyAuthentication=no root@<EIP>`）；本文默认走密码，密钥对作为可选路径。
+> 当前 EIP：`1.95.183.6`（2026-11-08；如果释放/换绑 EIP，替换本文中的该地址）。`<KEY>` = SSH 私钥（仅密钥对登录用）。
+> 2026-11-08 实测：**没有 .pem 也能用密码登录**（`ssh -o PubkeyAuthentication=no root@1.95.183.6`）；本文默认走密码，密钥对作为可选路径。
 
 ## 0. 准备清单
 
@@ -33,7 +33,7 @@ Windows Git Bash 登录（华为云 Ubuntu 默认用户名 `root`）：
 **方式 A：密码登录（推荐，当前已实测）**
 
 ```bash
-ssh -o PubkeyAuthentication=no root@<EIP>
+ssh -o PubkeyAuthentication=no root@1.95.183.6
 ```
 
 输入重置密码时设置的密码。
@@ -42,7 +42,7 @@ ssh -o PubkeyAuthentication=no root@<EIP>
 
 ```bash
 chmod 600 /c/Users/qwe13/Downloads/<KEY>.pem
-ssh -o StrictHostKeyChecking=accept-new -i /c/Users/qwe13/Downloads/<KEY>.pem root@<EIP>
+ssh -o StrictHostKeyChecking=accept-new -i /c/Users/qwe13/Downloads/<KEY>.pem root@1.95.183.6
 ```
 
 > 没有 `.pem` / SSH 报错先看专页：[`ecs-ssh-green-channel.md`](ecs-ssh-green-channel.md)（**没有 .pem 的三条出路**、权限、用户名、安全组、CloudShell 兜底、报错对照表）。
@@ -69,7 +69,7 @@ Windows Git Bash：
 cd D:/github/College_Competitions
 tar --exclude=.git --exclude=.superpowers --exclude=docs/evidence --exclude=__pycache__ \
   -czf arbiter.tar.gz arbiter
-scp -o StrictHostKeyChecking=accept-new arbiter.tar.gz root@<EIP>:/root/
+scp -o StrictHostKeyChecking=accept-new arbiter.tar.gz root@1.95.183.6:/root/
 ```
 
 > 密码登录会在 `scp` 时提示输入密码；密钥对登录则在 `scp` 加 `-i /c/Users/qwe13/Downloads/<KEY>.pem`。
@@ -164,8 +164,8 @@ Windows 本机：
 
 ```bash
 cd D:/github/College_Competitions/arbiter
-curl http://<EIP>:8000/health
-python scripts/smoke_http.py --base-url http://<EIP>:8000
+curl http://1.95.183.6:8000/health
+python scripts/smoke_http.py --base-url http://1.95.183.6:8000
 ```
 
 期望：`checks: 13, passed: 13, failures: []`。
@@ -189,7 +189,7 @@ curl http://127.0.0.1:8000/health
 再验一次 by-ids（证明 volume 里的数据还在）：
 
 ```bash
-curl -X POST http://<EIP>:8000/arbitrate/by-ids \
+curl -X POST http://1.95.183.6:8000/arbitrate/by-ids \
   -H "Content-Type: application/json" \
   -d '{"has_conflict":1,"clause_a_id":"demo-c1","clause_b_id":"demo-c2"}'
 ```
@@ -205,7 +205,7 @@ cd D:/github/College_Competitions/arbiter
 python scripts/build_http_workflow.py \
   --input integrations/agentarts/workflow_TEST_20261107154823.jsonl \
   --output integrations/agentarts/workflow_HTTP_by_ids_ecs_20261107.jsonl \
-  --endpoint http://<EIP>:8000 \
+  --endpoint http://1.95.183.6:8000 \
   --id 5d2e7a1c-9b4f-4c6d-8a3e-1f7b9c2d4e6a \
   --format
 ```
@@ -253,7 +253,7 @@ sudo docker logs -f arbiter
 curl http://127.0.0.1:8000/health
 
 # Windows
-python scripts/smoke_http.py --base-url http://<EIP>:8000
+python scripts/smoke_http.py --base-url http://1.95.183.6:8000
 ```
 
 ## 12. 排错速查
