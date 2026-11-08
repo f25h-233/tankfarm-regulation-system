@@ -44,6 +44,7 @@
 | `docs/m2-platform-runbook.md` | 平台操作单 + 实测记录 |
 | `docs/m2-http-deployment.md` | cpolar/pinggy 临时隧道 |
 | `docs/m2-ecs-deployment.md` | **ECS 完整部署操作单** |
+| `docs/ecs-ssh-green-channel.md` | SSH 登录最短路径 + 报错对照（Windows Git Bash） |
 | `docs/evidence/m2/` | 平台截图证据 |
 | `integrations/agentarts/workflow_MG1_*.jsonl` | 六版 MG-1（记忆变量预填 + 调试输出） |
 | `integrations/agentarts/workflow_HTTP_by_ids*.jsonl` | B 路线证据版 / 演示版 |

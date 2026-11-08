@@ -34,6 +34,8 @@ chmod 600 /c/Users/qwe13/Downloads/<KEY>.pem
 ssh -o StrictHostKeyChecking=accept-new -i /c/Users/qwe13/Downloads/<KEY>.pem root@<EIP>
 ```
 
+> SSH 卡住/报错先看专页：[`ecs-ssh-green-channel.md`](ecs-ssh-green-channel.md)（权限、用户名、安全组、CloudShell 兜底、报错对照表）。
+
 ## 2. 安装 Docker（服务器上）
 
 ```bash
