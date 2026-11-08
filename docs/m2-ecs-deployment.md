@@ -24,7 +24,7 @@
 7. 安全组：新建，入方向加两条：
    - TCP 22，源 = 你的公网 IP（不要 0.0.0.0/0）
    - TCP 8000，源 = 0.0.0.0/0（AgentArts 云端要访问；演示后可收紧）
-8. 登录凭证：**密钥对**，新建并下载 `.pem`。
+8. 登录凭证：想省事直接选 **密码**；选 **密钥对** 就必须在创建时把 `.pem` 下载下来（只给一次）。
 9. 购买后等状态变为“运行中”，记下 **EIP**。
 
 Windows Git Bash 登录（华为云 Ubuntu 通常 `root`；若拒绝再试 `ubuntu`）：
@@ -34,7 +34,7 @@ chmod 600 /c/Users/qwe13/Downloads/<KEY>.pem
 ssh -o StrictHostKeyChecking=accept-new -i /c/Users/qwe13/Downloads/<KEY>.pem root@<EIP>
 ```
 
-> SSH 卡住/报错先看专页：[`ecs-ssh-green-channel.md`](ecs-ssh-green-channel.md)（权限、用户名、安全组、CloudShell 兜底、报错对照表）。
+> SSH 卡住/报错先看专页：[`ecs-ssh-green-channel.md`](ecs-ssh-green-channel.md)（**没有 .pem 的三条出路**、权限、用户名、安全组、CloudShell 兜底、报错对照表）。
 
 ## 2. 安装 Docker（服务器上）
 
