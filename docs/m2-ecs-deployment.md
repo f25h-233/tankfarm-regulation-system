@@ -107,6 +107,23 @@ sudo docker build \
   -t arbiter:0.1.0 .
 ```
 
+> **卡在 `Step 1/12 : FROM python:3.11-slim`**：这是 Docker Hub 拉基础镜像慢/被墙，不是构建卡死。Ctrl-C 后先拉国内镜像并打 tag：
+>
+> ```bash
+> sudo docker pull docker.m.daocloud.io/library/python:3.11-slim
+> sudo docker tag docker.m.daocloud.io/library/python:3.11-slim python:3.11-slim
+> sudo docker build --build-arg PIP_INDEX_URL=https://mirrors.huaweicloud.com/repository/pypi/simple -t arbiter:0.1.0 .
+> ```
+>
+> 如果 daocloud 也慢，可换 `docker.1panel.live/library/python:3.11-slim` 等镜像源，或直接：
+>
+> ```bash
+> sudo docker build \
+>   --build-arg BASE_IMAGE=docker.m.daocloud.io/library/python:3.11-slim \
+>   --build-arg PIP_INDEX_URL=https://mirrors.huaweicloud.com/repository/pypi/simple \
+>   -t arbiter:0.1.0 .
+> ```
+
 > Dockerfile 默认 `PIP_INDEX_URL=https://pypi.org/simple`；上面的 build-arg 只影响构建，不改代码。
 
 ## 5. 启动容器
