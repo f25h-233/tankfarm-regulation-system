@@ -200,6 +200,9 @@ curl -X POST http://1.95.183.6:8000/arbitrate/by-ids \
 
 ## 8. 用 ECS 地址重新生成 AgentArts HTTP 工作流
 
+> **本节命令在 Windows Git Bash 运行，不要在 ECS 服务器上运行。**
+> ECS 上是 `/root/arbiter`、Python 叫 `python3`，没有 `D:/` 路径；生成出来的 JSONL 要导入你浏览器里的 AgentArts，所以应在 Windows 本地生成。
+
 ```bash
 cd D:/github/College_Competitions/arbiter
 python scripts/build_http_workflow.py \
