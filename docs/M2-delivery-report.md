@@ -1,6 +1,6 @@
 # M2 交付报告 — AgentArts 对接
 
-> 状态：**M2 完成（2026-11-07）**
+> 状态：**M2 完成（2026-11-09，含 ECS 部署）**
 > 范围：`docs/m2-plan.md`；引擎 spec：`../../specs/arbitration-engine.md` §10
 > 代码 HEAD：`fe98ab5`（六版 MG-1 工作流）；本文档的 docs 提交紧随其后
 > 验收：六例 A 路线 + LLM 端到端 + HTTP inline/by-ids 全部通过；**223 passed**
@@ -24,6 +24,7 @@
 | `integrations/agentarts/workflow_MG1_*.jsonl`（六版） | 六例各一版，记忆变量预填 + 调试输出 |
 | `integrations/agentarts/workflow_HTTP_by_ids_20261107.jsonl` | B 路线证据版（原始 JSON） |
 | `integrations/agentarts/workflow_HTTP_by_ids_fmt_20261107.jsonl` | B 路线演示版（中文结论） |
+| `integrations/agentarts/workflow_HTTP_by_ids_ecs_20261107.jsonl` | B 路线 ECS 地址版（已导入跑通） |
 | `docs/evidence/m2/` | 平台截图证据 |
 | `docs/m2-evidence.md` / `.json` | 本地对拍证据 |
 
@@ -49,6 +50,13 @@
 | 6 | R3 规则用尽 | 1 / 4·2018-01-01·通用 / 4·2018-01-01·通用 | **0** | R3 | 规则用尽：层级相同且生效日期相同，无法判定，转人工 | `mg1-r3.png` |
 
 六条覆盖 verdict 0/1/2/3 四种取值；均为平台真实运行截图，非本地模拟。
+
+### MG-4 ECS 实测（2026-11-09）
+
+- 华为云 ECS，EIP `1.95.183.6`；容器 `arbiter:0.1.0` 运行中。
+- Windows 侧 `curl http://1.95.183.6:8000/health` → ok；`smoke_http.py` → **13/13，failures []**。
+- AgentArts HTTP 工作流 `TEST_HTTP_by_ids_fmt`（`workflow_HTTP_by_ids_ecs_20261107.jsonl`）用 ECS 地址跑通；End answer = `B 优先（规则 R2）：同层级，新法优于旧法：B 生效更晚（2018-06-01 > 2008-12-01）`。
+- 证据：`docs/evidence/m2/mg4-ecs-smoke.png`、`mg4-ecs-http.png`。
 
 ## 4. 两条路线与输入链路
 
@@ -92,7 +100,7 @@ Start → 大模型（只输出 has_conflict）→ 代码（仲裁）→ 变量�
 
 ## 6. 已知限制与未完成
 
-1. **ECS（MG-4）未完成**：SSH 密码登录已通（2026-11-08，EIP `1.95.183.6`）；Docker/服务尚未部署。临时 pinggy 隧道 60 分钟过期，不能用于答辩；需按 `docs/m2-ecs-deployment.md` 在华为云 ECS 上 `docker build/run`，并复跑 13 项冒烟（`docs/m2-http-deployment.md` 是临时隧道版）。
+1. **ECS（MG-4）已完成（2026-11-09）**：华为云 ECS，EIP `1.95.183.6`；容器运行中，13/13 冒烟；AgentArts HTTP 工作流已用 ECS 地址跑通（`workflow_HTTP_by_ids_ecs_20261107.jsonl`）。临时 pinggy 隧道已关闭，仅保留为早期证据。
 2. **M2 数据仍是种子数据**：`arbiter/seed_data.py` 全部标注“M1 种子数据，非真实规程”；真实规程入库是 M3。
 3. **效力层级 1–6 是刻意近似**：答辩必须说明；真实《立法法》体系中地方性法规与部门规章同位阶等。
 4. **B 路线元数据选择**：by-ids 的 clause id 目前是人工替身；真实检索/寻址是 M3/M4。
@@ -114,8 +122,7 @@ ea43149 feat: expose rule_id and trace_json from AgentArts adapter
 
 ## 8. 下一里程碑入口
 
-1. **ECS（演示前硬门槛）**：按 `docs/m2-ecs-deployment.md` 部署；13/13 冒烟；记录日期。
-2. **M3**：2 份真规程 + 5–10 组手搓冲突；用 `docs/m3-*` 模板；学姐选材。
-3. **竞赛材料**：报名 11-30、初赛 12 月；先冻结「六层系统 + M1/M2 demo」叙事。
+1. **M3**：2 份真规程 + 5–10 组手搓冲突；用 `docs/m3-*` 模板；学姐选材。
+2. **竞赛材料**：报名 11-30、初赛 12 月；先冻结「六层系统 + M1/M2 demo」叙事。
 
-> 结论：**M2 出口标准 1–5 全部满足**；唯一未完成的演示前置项是 ECS，已明确为演示前硬门槛，不阻塞 M2 收口。
+> 结论：**M2 出口标准 1–5 全部满足，ECS 已于 2026-11-09 完成**；剩余为 M3 真实规程与竞赛材料。

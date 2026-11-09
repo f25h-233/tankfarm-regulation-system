@@ -133,6 +133,7 @@ M2 已完成（223 passed）。平台截图证据在 `docs/evidence/m2/`，验�
 | `integrations/agentarts/workflow_E2E_llm_20261105.jsonl` | LLM 端到端；LLM 只输出 `has_conflict` |
 | `integrations/agentarts/workflow_HTTP_by_ids_20261107.jsonl` | B 路线证据版；answer = 原始 JSON |
 | `integrations/agentarts/workflow_HTTP_by_ids_fmt_20261107.jsonl` | B 路线演示版；answer = 中文结论 |
+| `integrations/agentarts/workflow_HTTP_by_ids_ecs_20261107.jsonl` | B 路线 ECS 地址版（已跑通） |
 | `docs/m2-platform-runbook.md` | 平台 Manual Gate 操作单 + 实测记录 |
 | `docs/m2-http-deployment.md` / `docs/m2-ecs-deployment.md` | cpolar/pinggy 临时隧道 / **ECS 完整部署操作单** |
 | `docs/ecs-ssh-green-channel.md` | Windows Git Bash 用 `.pem` 登录 ECS 的最短路径 + 报错对照 |
@@ -177,7 +178,7 @@ python -m pytest -q
 | 里程碑 | 内容 | 状态 |
 |---|---|---|
 | M1 | 引擎 + 数据模型 + API + 测试 + 适配器；R1/R2/R4 | ✅ 完成（148 项测试；40 例 × 2 入参形状；含 R4/R2 冲突弃权） |
-| M2 | AgentArts 对接：代码节点 / LLM 端到端 / HTTP 节点 | ✅ 完成（223 项测试；六例 + LLM + HTTP inline/by-ids；ECS 演示前门槛） |
+| M2 | AgentArts 对接：代码节点 / LLM 端到端 / HTTP 节点 | ✅ 完成（223 项测试；六例 + LLM + HTTP inline/by-ids；ECS 已部署 13/13） |
 | M3 | 真实条款入库（2 份真规程 + 5–10 组手搓冲突） | 待做 |
 | M4+ | 派发 / 执行 / 回流（第 4–6 层） | 待做 |
 

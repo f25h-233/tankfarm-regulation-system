@@ -181,7 +181,7 @@ python scripts/smoke_http.py --base-url https://xxxx.cpolar.top
 | MG-3 HTTP inline | 通过；HTTP 200，body 含 `verdict=2` / `rule_id=R2` / `trace` | `mg3-http-node.png` |
 | MG-3b by-ids | 通过；格式化 answer = `B 优先（规则 R2）：同层级，新法优于旧法：B 生效更晚（2018-06-01 > 2008-12-01）` | `mg3b-by-ids.png` |
 | MG-1 六例 | 通过；六条 verdict / rule_id 全部与期望一致 | `mg1-r2.png` / `mg1-r4.png` / `mg1-r2r4.png` / `mg1-r0.png` / `mg1-r0b.png` / `mg1-r3.png` |
-| MG-4 ECS | 未执行（演示前硬门槛） | 待补 |
+| MG-4 ECS | 通过（EIP `1.95.183.6`；13/13；AgentArts answer 正确） | `mg4-ecs-smoke.png` / `mg4-ecs-http.png` |
 
 ## 回报模板
 

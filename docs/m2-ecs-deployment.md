@@ -5,6 +5,7 @@
 >
 > 当前 EIP：`1.95.183.6`（2026-11-08；如果释放/换绑 EIP，替换本文中的该地址）。`<KEY>` = SSH 私钥（仅密钥对登录用）。
 > 2026-11-08 实测：**没有 .pem 也能用密码登录**（`ssh -o PubkeyAuthentication=no root@1.95.183.6`）；本文默认走密码，密钥对作为可选路径。
+> 2026-11-09 实测完成：EIP `1.95.183.6`，`smoke_http.py` 13/13，AgentArts HTTP 节点已用该地址跑通。
 
 ## 0. 准备清单
 
@@ -227,7 +228,7 @@ B 优先（规则 R2）：同层级，新法优于旧法：B 生效更晚（2018
 
 ## 9. 验收记录
 
-1. 保存 `scripts/smoke_http.py` 的 13/13 输出到 `docs/evidence/m2/mg4-ecs-smoke.txt`。
+1. 保存 `scripts/smoke_http.py` 的 13/13 截图到 `docs/evidence/m2/mg4-ecs-smoke.png`（或文本 `mg4-ecs-smoke.txt`）。
 2. 截图 AgentArts 用 ECS 地址跑通的 answer，存 `docs/evidence/m2/mg4-ecs-http.png`。
 3. 更新 `docs/M2-delivery-report.md` §6 与 `docs/m2-status.md`：ECS 完成日期、EIP（可打码）、13/13。
 4. 提交：
