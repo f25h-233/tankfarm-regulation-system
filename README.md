@@ -134,6 +134,8 @@ M2 已完成（223 passed）。平台截图证据在 `docs/evidence/m2/`，验�
 | `integrations/agentarts/workflow_HTTP_by_ids_20261107.jsonl` | B 路线证据版；answer = 原始 JSON |
 | `integrations/agentarts/workflow_HTTP_by_ids_fmt_20261107.jsonl` | B 路线演示版；answer = 中文结论 |
 | `integrations/agentarts/workflow_HTTP_by_ids_ecs_20261107.jsonl` | B 路线 ECS 地址版（已跑通） |
+| `integrations/agentarts/workflow_HTTP_by_ids_ecs_r2r4_20261109.jsonl` | ECS R2/R4 弃权演示版（待导入验证） |
+| `integrations/agentarts/workflow_HTTP_by_ids_ecs_r4_20261109.jsonl` | ECS R4 特别法演示版（待导入验证） |
 | `docs/m2-platform-runbook.md` | 平台 Manual Gate 操作单 + 实测记录 |
 | `docs/m2-http-deployment.md` / `docs/m2-ecs-deployment.md` | cpolar/pinggy 临时隧道 / **ECS 完整部署操作单** |
 | `docs/ecs-ssh-green-channel.md` | Windows Git Bash 用 `.pem` 登录 ECS 的最短路径 + 报错对照 |

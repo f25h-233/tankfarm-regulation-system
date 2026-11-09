@@ -25,6 +25,8 @@
 | `integrations/agentarts/workflow_HTTP_by_ids_20261107.jsonl` | B 路线证据版（原始 JSON） |
 | `integrations/agentarts/workflow_HTTP_by_ids_fmt_20261107.jsonl` | B 路线演示版（中文结论） |
 | `integrations/agentarts/workflow_HTTP_by_ids_ecs_20261107.jsonl` | B 路线 ECS 地址版（已导入跑通） |
+| `integrations/agentarts/workflow_HTTP_by_ids_ecs_r2r4_20261109.jsonl` | R2/R4 弃权演示版（已生成，待平台导入） |
+| `integrations/agentarts/workflow_HTTP_by_ids_ecs_r4_20261109.jsonl` | R4 特别法演示版（已生成，待平台导入） |
 | `docs/evidence/m2/` | 平台截图证据 |
 | `docs/m2-evidence.md` / `.json` | 本地对拍证据 |
 
