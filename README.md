@@ -47,6 +47,13 @@ curl -X POST http://127.0.0.1:8000/arbitrate \
 
 Windows 下中文 JSON 建议写入文件后用 `curl --data @body.json`，避免命令行编码损坏。
 
+M3 真数据变体（演示库与种子库分离）：
+
+```bash
+python scripts/import_m3.py --reset sqlite:///./m3.db
+ARBITER_DATABASE_URL=sqlite:///./m3.db python -m uvicorn --factory arbiter.api:create_app --host 127.0.0.1 --port 8000
+```
+
 ## 接口
 
 | 方法 | 路径 | 说明 |
@@ -89,6 +96,8 @@ Windows 下中文 JSON 建议写入文件后用 `curl --data @body.json`，避�
 `scope` 是逗号分隔的适用范围标签（中英文逗号均可），例如 `石油化工,动火作业`；`通用` 或 `*` 表示通用范围。R4 用「标签集合真超集」判定更具体的一方；任一侧缺失/非法时不参与 R4 求值。标签应在规程入库时归一化，引擎不做同义词匹配。
 
 演示数据（`arbiter/seed_data.py`）全部标注“M1 种子数据，非真实规程”，只用于跑通机制。M3 再换真实规程（2 份真规程 + 5–10 组手搓冲突）。
+
+M3 真数据在 `docs/m3-*.csv`（3 份标准 / 12 条款 / 7 对冲突），导入命令 `python scripts/import_m3.py --reset sqlite:///./m3.db`；演示库与种子库分离（`m3.db` vs `arbiter.db`）。对拍证据见 `docs/m3-evidence.md`，证据包见 `docs/evidence/m3/`。
 
 ## AgentArts 适配器
 
@@ -181,7 +190,7 @@ python -m pytest -q
 |---|---|---|
 | M1 | 引擎 + 数据模型 + API + 测试 + 适配器；R1/R2/R4 | ✅ 完成（148 项测试；40 例 × 2 入参形状；含 R4/R2 冲突弃权） |
 | M2 | AgentArts 对接：代码节点 / LLM 端到端 / HTTP 节点 | ✅ 完成（223 项测试；六例 + LLM + HTTP inline/by-ids；ECS 已部署 13/13） |
-| M3 | 真实条款入库（2 份真规程 + 5–10 组手搓冲突） | 待做 |
+| M3 | 真实规程入库（3 份标准 + 7 组冲突 + 对拍证据） | ✅ 数据侧完成（ECS 切换见 docs/m3-ecs-deployment.md） |
 | M4+ | 派发 / 执行 / 回流（第 4–6 层） | 待做 |
 
 ## M1 边界

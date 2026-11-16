@@ -1,0 +1,284 @@
+[
+  {
+    "pair_id": "p01",
+    "clause_a": "GB 30871-2022 5.1.5",
+    "clause_b": "SY 6303-2016 6.2",
+    "expected": {
+      "verdict": 1,
+      "rule_id": "R1"
+    },
+    "engine": {
+      "verdict": 1,
+      "winner": "a",
+      "rule_id": "R1",
+      "reason": "上位法优先：A 效力层级（4）高于 B（5）",
+      "trace": [
+        {
+          "rule": "R0",
+          "hit": false,
+          "detail": "has_conflict=1"
+        },
+        {
+          "rule": "R0b",
+          "hit": false,
+          "detail": "两层元数据完整"
+        },
+        {
+          "rule": "R1",
+          "hit": true,
+          "detail": "level_a=4, level_b=5"
+        }
+      ]
+    },
+    "http": null,
+    "expert": "甲",
+    "note": "学姐=甲/高；跨文件衔接：作业票 8h/72h vs 作业方案 12h",
+    "match": true
+  },
+  {
+    "pair_id": "p02",
+    "clause_a": "GB 30871-2022 5.1.1",
+    "clause_b": "SY 6303-2016 5.1",
+    "expected": {
+      "verdict": 1,
+      "rule_id": "R1"
+    },
+    "engine": {
+      "verdict": 1,
+      "winner": "a",
+      "rule_id": "R1",
+      "reason": "上位法优先：A 效力层级（4）高于 B（5）",
+      "trace": [
+        {
+          "rule": "R0",
+          "hit": false,
+          "detail": "has_conflict=1"
+        },
+        {
+          "rule": "R0b",
+          "hit": false,
+          "detail": "两层元数据完整"
+        },
+        {
+          "rule": "R1",
+          "hit": true,
+          "detail": "level_a=4, level_b=5"
+        }
+      ]
+    },
+    "http": null,
+    "expert": "甲",
+    "note": "学姐=甲/高；分级体系：特级/一级/二级 vs 一级/二级/三级",
+    "match": true
+  },
+  {
+    "pair_id": "p03",
+    "clause_a": "GB 30871-2022 5.2.7",
+    "clause_b": "SY/T 6444-2018 5.6.4 b)",
+    "expected": {
+      "verdict": 1,
+      "rule_id": "R1"
+    },
+    "engine": {
+      "verdict": 1,
+      "winner": "a",
+      "rule_id": "R1",
+      "reason": "上位法优先：A 效力层级（4）高于 B（5）",
+      "trace": [
+        {
+          "rule": "R0",
+          "hit": false,
+          "detail": "has_conflict=1"
+        },
+        {
+          "rule": "R0b",
+          "hit": false,
+          "detail": "两层元数据完整"
+        },
+        {
+          "rule": "R1",
+          "hit": true,
+          "detail": "level_a=4, level_b=5"
+        }
+      ]
+    },
+    "http": null,
+    "expert": "甲",
+    "note": "学姐=甲/高；氧含量 23.5% vs 23.4%",
+    "match": true
+  },
+  {
+    "pair_id": "p04",
+    "clause_a": "GB 30871-2022 5.3.1 d)",
+    "clause_b": "SY/T 6444-2018 5.6.4 b)",
+    "expected": {
+      "verdict": 1,
+      "rule_id": "R1"
+    },
+    "engine": {
+      "verdict": 1,
+      "winner": "a",
+      "rule_id": "R1",
+      "reason": "上位法优先：A 效力层级（4）高于 B（5）",
+      "trace": [
+        {
+          "rule": "R0",
+          "hit": false,
+          "detail": "has_conflict=1"
+        },
+        {
+          "rule": "R0b",
+          "hit": false,
+          "detail": "两层元数据完整"
+        },
+        {
+          "rule": "R1",
+          "hit": true,
+          "detail": "level_a=4, level_b=5"
+        }
+      ]
+    },
+    "http": null,
+    "expert": "甲",
+    "note": "学姐=甲/高；中断复测 30/60min vs 30min",
+    "match": true
+  },
+  {
+    "pair_id": "p05",
+    "clause_a": "SY/T 6444-2018 5.6.1",
+    "clause_b": "SY 6303-2016 6.1",
+    "expected": {
+      "verdict": 0,
+      "rule_id": "R2/R4"
+    },
+    "engine": {
+      "verdict": 0,
+      "winner": null,
+      "rule_id": "R2/R4",
+      "reason": "规则冲突：特别法指向 B，新法指向 A，现行法未规定二者优先顺序，转人工",
+      "trace": [
+        {
+          "rule": "R0",
+          "hit": false,
+          "detail": "has_conflict=1"
+        },
+        {
+          "rule": "R0b",
+          "hit": false,
+          "detail": "两层元数据完整"
+        },
+        {
+          "rule": "R1",
+          "hit": false,
+          "detail": "level_a=5, level_b=5"
+        },
+        {
+          "rule": "R2",
+          "hit": true,
+          "detail": "2019-03-01 > 2016-06-01"
+        },
+        {
+          "rule": "R4",
+          "hit": true,
+          "detail": "B 范围更具体（海洋石油设施 ⊃ 通用）"
+        }
+      ]
+    },
+    "http": null,
+    "expert": "说不清",
+    "note": "学姐=说不清/中；新一般（许可制）vs 旧特别（分级审批）→ 弃权",
+    "match": true
+  },
+  {
+    "pair_id": "p06",
+    "clause_a": "SY 6303-2016 6.1",
+    "clause_b": "SY/T 6444-2018 5.6.6",
+    "expected": {
+      "verdict": 2,
+      "rule_id": "R2"
+    },
+    "engine": {
+      "verdict": 2,
+      "winner": "b",
+      "rule_id": "R2",
+      "reason": "同层级，新法优于旧法：B 生效更晚（2019-03-01 > 2016-06-01）",
+      "trace": [
+        {
+          "rule": "R0",
+          "hit": false,
+          "detail": "has_conflict=1"
+        },
+        {
+          "rule": "R0b",
+          "hit": false,
+          "detail": "两层元数据完整"
+        },
+        {
+          "rule": "R1",
+          "hit": false,
+          "detail": "level_a=5, level_b=5"
+        },
+        {
+          "rule": "R2",
+          "hit": true,
+          "detail": "2019-03-01 > 2016-06-01"
+        },
+        {
+          "rule": "R4",
+          "hit": false,
+          "detail": "范围无包含关系（海洋石油设施 vs 石油天然气工程建设）"
+        }
+      ]
+    },
+    "http": null,
+    "expert": "乙",
+    "note": "学姐=乙/高；新标对带压动火加严",
+    "match": true
+  },
+  {
+    "pair_id": "p07",
+    "clause_a": "SY 6303-2016 5.3",
+    "clause_b": "SY/T 6444-2018 5.6.3",
+    "expected": {
+      "verdict": 2,
+      "rule_id": "R2"
+    },
+    "engine": {
+      "verdict": 2,
+      "winner": "b",
+      "rule_id": "R2",
+      "reason": "同层级，新法优于旧法：B 生效更晚（2019-03-01 > 2016-06-01）",
+      "trace": [
+        {
+          "rule": "R0",
+          "hit": false,
+          "detail": "has_conflict=1"
+        },
+        {
+          "rule": "R0b",
+          "hit": false,
+          "detail": "两层元数据完整"
+        },
+        {
+          "rule": "R1",
+          "hit": false,
+          "detail": "level_a=5, level_b=5"
+        },
+        {
+          "rule": "R2",
+          "hit": true,
+          "detail": "2019-03-01 > 2016-06-01"
+        },
+        {
+          "rule": "R4",
+          "hit": false,
+          "detail": "范围无包含关系（海洋石油设施 vs 石油天然气工程建设）"
+        }
+      ]
+    },
+    "http": null,
+    "expert": "乙",
+    "note": "学姐=乙/高；定性存疑：分区原则 vs 量化距离，疑非同一事项（待确认）",
+    "match": true
+  }
+]
