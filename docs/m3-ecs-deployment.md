@@ -40,6 +40,25 @@ python scripts/smoke_http_m3.py --base-url http://127.0.0.1:8000
 
 `smoke_http_m3.py` 的 11 项 = health + 7 组真规程 by-ids + 缺 ID（R0b）+ 2 个内联规则（R1 / R2/R4）。
 
+### 本地真实 HTTP 冒烟记录（2026-11-16，端口 8766）
+
+以下是用**独立 M3 库 + 真实 uvicorn（TCP）**跑过的一轮，不是 TestClient。复跑示例（库文件不入库，勿与种子库 `arbiter.db` 混用）：
+
+```bash
+python scripts/import_m3.py --reset sqlite:///./smoke-m3.db
+# → {"documents": 3, "clauses": 12}
+ARBITER_DATABASE_URL=sqlite:///./smoke-m3.db python -m uvicorn --factory arbiter.api:create_app --host 127.0.0.1 --port 8766
+# 另开终端：
+python scripts/smoke_http_m3.py --base-url http://127.0.0.1:8766
+# → {"base_url": "http://127.0.0.1:8766", "checks": 11, "passed": 11, "failures": []}
+python scripts/m3_crosscheck.py --base-url http://127.0.0.1:8766
+# → {"pairs": 7, "failures": 0, "http": true}
+```
+
+原始输出已归档：`docs/evidence/m3/smoke-local-http.txt`（冒烟计数与对拍汇总）、`docs/evidence/m3/smoke-local-crosscheck.md` / `.json`（7 组逐条，HTTP 列全为期望值）。
+
+> 区别：`TestClient` 是进程内 ASGI 传输，不经过真实 socket/端口，也不覆盖 uvicorn 绑定与 JSON 序列化链路；上面的记录走真实 uvicorn + TCP。仍未验证的是 ECS 公网侧（见 §1）。
+
 ## 3. 上传与构建（Windows Git Bash）
 
 ```bash
@@ -54,21 +73,27 @@ sudo docker build --build-arg PIP_INDEX_URL=https://mirrors.huaweicloud.com/repo
 > `docs/m3-*.csv` 在 Dockerfile 的 `COPY docs/m3-*.csv ./docs/` 里，构建时进镜像；`docs/evidence/` 被 tar 排除，避免 7 MB 截图进部署包。
 > 首次构建若卡在 `FROM python:3.11-slim`，先按 `m2-ecs-deployment.md` §4 换国内基础镜像 tag。
 
-## 4. 切换真数据（两种等价路径，二选一）
+## 4. 切换真数据（两种路径，二选一）
 
 ```bash
-# 路径 A：复用现有容器，清空后导入 M3（保留 volume）
-sudo docker exec arbiter python scripts/import_m3.py --reset sqlite:////data/arbiter.db
-sudo docker restart arbiter
+# 路径 A：用新镜像的一次性容器重置现有 volume（保留卷、清空旧数据）
+sudo docker run --rm -v arbiter-data:/data arbiter:0.1.0 \
+  python scripts/import_m3.py --reset sqlite:////data/arbiter.db
 
-# 路径 B：全新 volume
+# 再用新镜像重建服务容器（重建镜像不会更新运行中的旧容器）
+sudo docker rm -f arbiter
+sudo docker run -d --name arbiter --restart unless-stopped -p 8000:8000 \
+  -v arbiter-data:/data -e ARBITER_DATA_SOURCE=m3 arbiter:0.1.0
+
+# 路径 B：全新 volume（旧库随之丢弃）
 sudo docker rm -f arbiter
 sudo docker volume rm arbiter-data
 sudo docker run -d --name arbiter --restart unless-stopped -p 8000:8000 -v arbiter-data:/data -e ARBITER_DATA_SOURCE=m3 arbiter:0.1.0
 ```
 
-> Dockerfile 默认 `ARBITER_DATA_SOURCE=m3`，路径 B 的 `-e` 只是显式写明；路径 A 保留旧 volume，靠 `--reset` 清空 clauses/documents 后重新导入。
-> 路径 B 会删除旧 volume（M2 种子库）；如需保留演示回滚能力，先 `docker volume create` 一个备份 volume 或用路径 A。
+> 路径 A 不用 `docker exec` 进旧容器：运行中的容器仍跑旧镜像，里面的 `scripts/import_m3.py` 也是旧版；而且 `docker build` 重建镜像不会更新已运行的容器。改为用**新镜像的一次性容器**挂同一个 volume 执行 `--reset`，再用新镜像重建服务容器。
+> 备份现有库：`sudo docker cp arbiter:/data/arbiter.db ./arbiter.db.bak`（或 `sudo docker run --rm -v arbiter-data:/data -v "$PWD":/backup alpine tar czf /backup/arbiter-data.tgz -C /data .`）。**不要**把 `docker volume create` 当备份——新建的是空卷，不含任何数据。
+> Dockerfile 默认 `ARBITER_DATA_SOURCE=m3`，路径 B 的 `-e` 只是显式写明；路径 A 用 `--reset` 清空 clauses/documents 后重新导入。
 
 ## 5. 验收
 
@@ -104,15 +129,17 @@ python scripts/m3_crosscheck.py --base-url http://1.95.183.6:8000 --out docs/m3-
 
 > 两条工作流的 endpoint 均为 `http://1.95.183.6:8000`；平台侧试运行依赖第 1 节的前置检查通过。
 
-## 7. 回滚
+## 7. 回滚（真正清库）
 
 ```bash
-# 回到 M2 种子库：重建容器并显式指定 demo 数据源
 sudo docker rm -f arbiter
-sudo docker run -d --name arbiter --restart unless-stopped -p 8000:8000 -v arbiter-data:/data -e ARBITER_DATA_SOURCE=demo arbiter:0.1.0
+sudo docker volume rm arbiter-data
+sudo docker run -d --name arbiter --restart unless-stopped -p 8000:8000 \
+  -v arbiter-data:/data -e ARBITER_DATA_SOURCE=demo arbiter:0.1.0
 ```
 
-或恢复旧镜像/旧 volume（路径 B 删掉的 volume 不可恢复，只能重新 seed）。回滚后 `smoke_http.py`（M2 版 13 项）应恢复通过；`smoke_http_m3.py` 会因 by-ids 查不到 M3 条款而出现 R0b，属预期。
+> **只改 `ARBITER_DATA_SOURCE=demo` 不是回滚。** demo 数据源是 merge seed：容器启动时把 M2 种子数据写入同一个 `/data/arbiter.db`，**M3 行仍留在库里**，得到的是混合库。混合库下 `smoke_http_m3` 11/11、`smoke_http` 13/13 都可能全过——**不能用冒烟全绿判断回滚成功**。应以 `demo-c1` 是否存在 / `clauses` 计数判断（回滚后应只有 demo 种子条款，无 `c_gb_*` / `c_sy*` 条款）。
+> **Docker 下 demo 与 m3 共用 `/data/arbiter.db`**（入口脚本只认这一个文件）；README 里 `m3.db` vs `arbiter.db` 的分离只在本地成立。所以要回到纯 demo，必须删卷重建（上面的命令）；若之前用 `docker cp` 备份过库，也可以先删卷、重建容器后再把备份拷回 `/data/arbiter.db`。
 
 ## 8. 费用与安全
 

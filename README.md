@@ -6,7 +6,7 @@
 
 本仓库当前实现**第 3 层「判定」中的确定性效力仲裁引擎**（R1 层级 / R2 时间 / R4 特别法 + 弃权）：给定两条冲突条款的元数据，判定哪一条优先适用；判不了就明确弃权（`verdict=0`）转人工。第 4–6 层在后续里程碑；AgentArts 编排（M2）已完成，见 [`docs/M2-delivery-report.md`](docs/M2-delivery-report.md)。
 
-> **首期 demo 切片 = M1（引擎）+ M2（AgentArts 编排）+ M3（2 份真规程 + 5–10 组手搓冲突）。**
+> **首期 demo 切片 = M1（引擎）+ M2（AgentArts 编排）+ M3（3 份标准 + 7 组冲突）。**
 > M1 单独只是引擎层，不是完整 demo；真实规程数据在 M3 入库。
 
 ## 为什么是油气
@@ -95,9 +95,9 @@ ARBITER_DATABASE_URL=sqlite:///./m3.db python -m uvicorn --factory arbiter.api:c
 
 `scope` 是逗号分隔的适用范围标签（中英文逗号均可），例如 `石油化工,动火作业`；`通用` 或 `*` 表示通用范围。R4 用「标签集合真超集」判定更具体的一方；任一侧缺失/非法时不参与 R4 求值。标签应在规程入库时归一化，引擎不做同义词匹配。
 
-演示数据（`arbiter/seed_data.py`）全部标注“M1 种子数据，非真实规程”，只用于跑通机制。M3 再换真实规程（2 份真规程 + 5–10 组手搓冲突）。
+演示数据（`arbiter/seed_data.py`）全部标注“M1 种子数据，非真实规程”，只用于跑通机制。M3 再换真实规程（3 份标准 + 7 组冲突）。
 
-M3 真数据在 `docs/m3-*.csv`（3 份标准 / 12 条款 / 7 对冲突），导入命令 `python scripts/import_m3.py --reset sqlite:///./m3.db`；演示库与种子库分离（`m3.db` vs `arbiter.db`）。对拍证据见 `docs/m3-evidence.md`，证据包见 `docs/evidence/m3/`。
+M3 真数据在 `docs/m3-*.csv`（3 份标准 / 12 条款 / 7 对冲突），导入命令 `python scripts/import_m3.py --reset sqlite:///./m3.db`；演示库与种子库分离（`m3.db` vs `arbiter.db`）仅本地成立——Docker 部署下 demo / m3 共用 `/data/arbiter.db`，回滚必须清卷，详见 [`docs/m3-ecs-deployment.md`](docs/m3-ecs-deployment.md)。对拍证据见 `docs/m3-evidence.md`，证据包见 `docs/evidence/m3/`。
 
 ## AgentArts 适配器
 

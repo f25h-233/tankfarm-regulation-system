@@ -6,7 +6,7 @@
 
 ## 1. 结论
 
-- **M3 数据侧完成**：3 份标准、12 条条款、7 对冲突已入库（CSV + 导入器 + Docker 自动导入）；本地 7 组对拍 **7/7** 与学姐现场判断一致。
+- **M3 数据侧完成**：3 份标准、12 条条款、7 对冲突的 CSV 与导入器已入库；Dockerfile 提供自动导入路径，但镜像构建/容器启动尚未验证（见 [`m3-ecs-deployment.md`](m3-ecs-deployment.md)）。本地 7 组对拍 **7/7** 与学姐现场判断一致；本地真实 HTTP（uvicorn + TCP，端口 8766）冒烟 **11/11**、对拍 **7/7**。
 - **AgentArts 真数据工作流已生成**：两条 JSONL（R2/R4 版、R1 版），body 为真实 clause id，endpoint 指向 ECS；`validate(format_output=True)=True`。
 - **ECS 切换待执行**：2026-11-16 实测 `curl -m 8 http://1.95.183.6:8000/health` 超时；需先在华为云控制台开机 / 检查 EIP 与安全组，再按操作单执行 manual gate。
 - 证据包自包含（docx + 提取 txt + 7 图 + 哈希 + 来源说明），按 **B 级**证据口径归档。
@@ -59,9 +59,10 @@
 ## 5. 核验
 
 - **原文逐字核验**：14 条引用与 7 张原文页截图逐字核对，**14/14 零差异**，无抄错、无改写；见复核报告 [`m3-data-review-20261116.md`](m3-data-review-20261116.md) §2。
-- **证据包**：`docs/evidence/m3/` 含更新版 docx（3.66 MB）、提取 txt、img1–7 与 README；9 个文件 SHA-256 与复核报告一致，由 `tests/test_m3_evidence.py` 固化校验。
+- **证据包**：`docs/evidence/m3/` 含更新版 docx（3.66 MB）、提取 txt、img1–7 与 README；9 个文件 SHA-256 与证据包 README / `tests/test_m3_evidence.py` 固化值一致，哈希与图-组对应均由 `tests/test_m3_evidence.py` 固化校验（图号映射已于 2026-11-16 按 OCR 实测修正）。
 - **工作流**：两条 JSONL 各 3 个 resource；Http 节点 body 分别为 p05 / p03 的真实 clause id；endpoint `http://1.95.183.6:8000`；`validate(format_output=True)=True`；由 `tests/test_m3_workflows.py` 固化校验，并断言两对 id 均存在于 `docs/m3-conflicts.csv`。
 - **数据契约**：条款长文本逐字入库（Task 2 测试逐字断言）；`--reset` 幂等；#5 的 scope 编码（R2/R4 弃权）由 Task 1 + Task 3 测试锁定。
+- **真实 HTTP 冒烟（2026-11-16，本地端口 8766）**：独立 M3 库 + 真实 uvicorn（非 TestClient）下 `smoke_http_m3.py` → `{"checks": 11, "passed": 11, "failures": []}`，`m3_crosscheck.py --base-url` → `{"pairs": 7, "failures": 0, "http": true}`；import 计数 `{"documents": 3, "clauses": 12}`。原始输出：`docs/evidence/m3/smoke-local-http.txt`、`smoke-local-crosscheck.md` / `.json`。TestClient 走进程内 ASGI 传输，真实 HTTP 覆盖 socket/端口与 uvicorn 绑定链路。
 
 ## 6. 口径与限制
 
@@ -88,9 +89,9 @@ python -m pytest -q
 
 ## 8. 测试计数
 
-- 全量：**259 passed**（M1 基线 148 → M2 223 → M3 255 → Task 5 新增 4 项 = 259）。
-- 其中 Task 5 新增：`tests/test_m3_workflows.py` 2 项、`tests/test_m3_evidence.py` 2 项。
-- 注：`pytest.ini` 的 `addopts = -q` 与命令行 `-q` 叠加会抑制汇总行；`python -m pytest -o addopts="" -q` 显示 `259 passed, 1 warning`（warning 为 starlette TestClient 的第三方弃用提示）。
+- 全量：**260 passed**（M1 基线 148 → M2 223 → M3 255 → Task 5 新增 4 项 = 259 → 图号修正加固新增 1 项 = 260）。
+- 其中 Task 5 新增：`tests/test_m3_workflows.py` 2 项、`tests/test_m3_evidence.py` 3 项（含 2026-11-16 图号映射钉死测试）。
+- 注：`pytest.ini` 的 `addopts = -q` 与命令行 `-q` 叠加会抑制汇总行；`python -m pytest -o addopts="" -q` 显示 `260 passed, 1 warning`（warning 为 starlette TestClient 的第三方弃用提示）。
 
 ## 9. 未完成 / 下一步
 

@@ -39,3 +39,24 @@ def test_evidence_readme_lists_hashes_and_mapping():
         assert digest in readme
     for keyword in ("img1", "img7", "B 级", "m3-data-review-20261116.md"):
         assert keyword in readme
+
+
+# 2026-11-16 图号修正：早期版本按工具返回顺序错标，以下为 OCR 实测的
+# 文件 → 实际内容映射（每张图的哈希表行必须与内容关键词同行）。
+EXPECTED_IMAGE_CONTENT = {
+    "img1.jpeg": "SY 6303-2016 第 5 章",
+    "img2.jpeg": "SY/T 6444-2018 5.6.1",
+    "img3.jpeg": "SY/T 6444-2018 5.6.6",
+    "img4.jpeg": "GB 30871-2022 5.1.1",
+    "img5.jpeg": "GB 30871-2022 5.2.1",
+    "img6.jpeg": "GB 30871-2022 5.3.1",
+    "img7.jpeg": "GB 30871-2022 5.2.11",
+}
+
+
+def test_evidence_readme_image_rows_match_actual_content():
+    readme = (EVIDENCE / "README.md").read_text(encoding="utf-8")
+    for name, keyword in EXPECTED_IMAGE_CONTENT.items():
+        rows = [line for line in readme.splitlines() if name in line]
+        assert rows, f"README 未列出 {name}"
+        assert any(keyword in row for row in rows), (name, keyword)
