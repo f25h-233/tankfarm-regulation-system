@@ -58,7 +58,7 @@ sudo docker build --build-arg PIP_INDEX_URL=https://mirrors.huaweicloud.com/repo
 
 ```bash
 # 路径 A：复用现有容器，清空后导入 M3（保留 volume）
-sudo docker exec arbiter python scripts/import_m3.py --reset /data/arbiter.db
+sudo docker exec arbiter python scripts/import_m3.py --reset sqlite:////data/arbiter.db
 sudo docker restart arbiter
 
 # 路径 B：全新 volume
