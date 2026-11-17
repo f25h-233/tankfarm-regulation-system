@@ -5,7 +5,7 @@
 >
 > 当前 EIP：`1.95.183.6`。任务 4 已把 Dockerfile 默认数据源切到 M3（`ARBITER_DATA_SOURCE=m3`，启动时 `scripts/import_m3.py` 导入 `docs/m3-*.csv`）。
 >
-> **2026-11-16 实测：`curl -m 8 http://1.95.183.6:8000/health` 超时（不可达）。** 在执行本文第 3 步之前，先在华为云控制台确认 ECS 处于「运行中」、EIP 仍绑定该实例、安全组放行 TCP 22/8000；控制台开机 / 重新绑定 EIP 后再继续。
+> **2026-11-16 实测：`curl -m 8 http://1.95.183.6:8000/health` 超时（历史记录）。** **2026-11-17 已执行**：ECS 开机、密钥登录（`arbiter-m3.pem`）、M3 镜像构建、`--reset` 写入 3 文档/12 条款、服务容器重建；公网 `http://1.95.183.6:8000` 冒烟 **11/11**、7 组 HTTP 对拍 **7/7**。AgentArts 平台导入仍待执行（§6）。
 
 ## 1. 前置检查
 
@@ -23,7 +23,9 @@ curl -m 8 http://1.95.183.6:8000/health
 3. 安全组入方向是否放行 TCP 22（你的公网 IP）与 TCP 8000（0.0.0.0/0）；
 4. 服务器上 `sudo docker ps` 容器是否 Up、`curl http://127.0.0.1:8000/health` 是否正常。
 
-> 本操作单不包含 SSH 登录、部署或远端构建的任何已执行记录：截至 2026-11-16，ECS 侧 M3 切换**未执行**，属于 manual gate。
+> 2026-11-17 复测：`curl -s http://1.95.183.6:8000/health` → `{"status":"ok","version":"0.1.0"}`；容器 `arbiter`（`arbiter:0.1.0`）Up；启动日志 `{"documents": 3, "clauses": 12}`。
+
+> 本操作单最初截至 2026-11-16 将 ECS 切换标为 manual gate；**2026-11-17 已实际执行并通过验收**（见 §5 执行记录）。
 
 ## 2. 本地已验证部分（无需 ECS）
 
@@ -63,10 +65,15 @@ python scripts/m3_crosscheck.py --base-url http://127.0.0.1:8766
 
 ```bash
 cd D:/github/College_Competitions
-tar --exclude=.git --exclude=.superpowers --exclude=docs/evidence --exclude=__pycache__ -czf arbiter.tar.gz arbiter
-scp -o StrictHostKeyChecking=accept-new arbiter.tar.gz root@1.95.183.6:/root/
+tar -czf arbiter-m3-deploy.tar.gz \
+  --exclude='arbiter/.git' --exclude='arbiter/.superpowers' \
+  --exclude='arbiter/docs/evidence' --exclude='*/__pycache__' \
+  --exclude='arbiter/*.db' --exclude='arbiter/docs/*.docx' --exclude='arbiter/docs/*.xlsx' \
+  arbiter
+scp -i ~/.ssh/arbiter-m3.pem -o StrictHostKeyChecking=accept-new arbiter-m3-deploy.tar.gz root@1.95.183.6:/root/
 # 服务器：
-cd /root && tar -xzf arbiter.tar.gz && cd arbiter
+mkdir -p /root/arbiter-m3 && tar -xzf /root/arbiter-m3-deploy.tar.gz -C /root/arbiter-m3 --strip-components=1
+cd /root/arbiter-m3
 sudo docker build --build-arg PIP_INDEX_URL=https://mirrors.huaweicloud.com/repository/pypi/simple -t arbiter:0.1.0 .
 ```
 
@@ -116,7 +123,15 @@ python scripts/m3_crosscheck.py --base-url http://1.95.183.6:8000 --out docs/m3-
 
 > `--out/--json-out` 显式指向 `*-ecs.md/json`，避免覆盖本地对拍证据 `docs/m3-evidence.md` / `.json`。
 
-## 6. AgentArts 平台 Manual Gate
+### 执行记录（2026-11-17）
+
+- 备份旧库：`docker cp arbiter:/data/arbiter.db /root/arbiter-m2-backup-20261117.db`（20 KB，M2 种子库）。
+- 停旧容器 → 一次性容器重置：`docker run --rm -v arbiter-data:/data arbiter:0.1.0 python scripts/import_m3.py --reset sqlite:////data/arbiter.db` → `{"documents": 3, "clauses": 12}`。
+- 重建服务容器：`docker run -d --name arbiter --restart unless-stopped -p 8000:8000 -v arbiter-data:/data -e ARBITER_DATA_SOURCE=m3 arbiter:0.1.0`；日志 `{"documents": 3, "clauses": 12}` + uvicorn 启动。
+- 公网验收：`smoke_http_m3.py` → 11/11；`m3_crosscheck.py --base-url` → 7/7（http=true）；p05 `0/R2/R4`、p03 `1/R1`。
+- 证据：`docs/evidence/m3/smoke-ecs-http.txt`、`smoke-ecs-crosscheck.md` / `.json`。
+
+## 6. AgentArts 平台 Manual Gate（ECS 已就绪，2026-11-17）
 
 1. 导入两条 M3 工作流（本地已生成、`validate(format_output=True)=True`）：
    - `integrations/agentarts/workflow_HTTP_by_ids_m3_r2r4_20261116.jsonl`（body = p05：`c_syt6444_5_6_1` / `c_sy6303_6_1`）；

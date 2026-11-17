@@ -32,6 +32,18 @@
 
 > 早期版本按工具返回顺序错标，2026-11-16 按 OCR 实测修正；文件内容与哈希未变。
 
+## ECS 真数据验收（2026-11-17）
+
+| 文件 | 内容 |
+|---|---|
+| `smoke-ecs-http.txt` | 公网冒烟 11/11 + 对拍 7/7 的原始输出 |
+| `smoke-ecs-crosscheck.md` | 7 组逐条对拍表（HTTP 列全为期望值） |
+| `smoke-ecs-crosscheck.json` | 机器可读版（含 engine / http 双结果） |
+
+- ECS：`http://1.95.183.6:8000`；容器 `arbiter:0.1.0`（`ARBITER_DATA_SOURCE=m3`）；启动日志 `{"documents": 3, "clauses": 12}`。
+- 旧 M2 库备份：ECS `/root/arbiter-m2-backup-20261117.db`（20 KB）。
+- 复跑：`python scripts/smoke_http_m3.py --base-url http://1.95.183.6:8000`；`python scripts/m3_crosscheck.py --base-url ... --out ...`。
+
 ## 使用口径
 
 - 对外材料写「B 级副本 + 领域专家转录」，**不要写「官方核验」**。

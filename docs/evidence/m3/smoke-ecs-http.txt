@@ -1,0 +1,7 @@
+{
+  "base_url": "http://1.95.183.6:8000",
+  "checks": 11,
+  "passed": 11,
+  "failures": []
+}
+{"pairs": 7, "failures": 0, "http": true}
