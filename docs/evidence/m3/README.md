@@ -44,6 +44,16 @@
 - 旧 M2 库备份：ECS `/root/arbiter-m2-backup-20261117.db`（20 KB）。
 - 复跑：`python scripts/smoke_http_m3.py --base-url http://1.95.183.6:8000`；`python scripts/m3_crosscheck.py --base-url ... --out ...`。
 
+## AgentArts 平台验收（2026-11-17）
+
+| 文件 | 内容 | SHA-256 |
+|---|---|---|
+| `agentarts-r2r4.png` | `TEST_HTTP_by_ids_m3_r2r4` 试运行成功：弃权 R2/R4（76 ms） | `7f364bb4488d2f92e80dc1401dddf62da6a6b7ca8b85ccbff1aca36e3d6435e3` |
+| `agentarts-r1.png` | `TEST_HTTP_by_ids_m3_r1` 试运行成功：A 优先 R1（74 ms） | `3a7b3109ba87c4fb8c97f16f6c1253a1fae0b9694c43c0167b4aa91a8d52932e` |
+
+- 两条工作流 endpoint 均为 `http://1.95.183.6:8000`；导入后直接试运行，无需改记忆变量。
+- 截图时间：2026-11-17 23:14 / 23:15。
+
 ## 使用口径
 
 - 对外材料写「B 级副本 + 领域专家转录」，**不要写「官方核验」**。

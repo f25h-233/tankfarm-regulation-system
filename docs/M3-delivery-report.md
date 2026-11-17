@@ -1,13 +1,13 @@
 # M3 交付报告 — 真实规程入库与对拍
 
-> 状态：**M3 数据侧与 ECS 真数据切换均完成（2026-11-17）**；ECS 公网验收：冒烟 11/11、7 组 HTTP 对拍 7/7（见 [`m3-ecs-deployment.md`](m3-ecs-deployment.md)）。AgentArts 平台导入待执行。
+> 状态：**M3 数据侧与 ECS 真数据切换均完成（2026-11-17）**；ECS 公网验收：冒烟 11/11、7 组 HTTP 对拍 7/7（见 [`m3-ecs-deployment.md`](m3-ecs-deployment.md)）。AgentArts 两条 M3 工作流已导入并试运行通过（2026-11-17）。
 > 范围：Task 1（CSV 契约）→ Task 2（导入器）→ Task 3（7 组对拍）→ Task 4（Docker 数据源开关）→ Task 5（工作流 / 证据包 / 本报告）。
 > 数据源：`docs/m3-documents.csv` / `docs/m3-clauses.csv` / `docs/m3-conflicts.csv`；复核：[`m3-data-review-20261116.md`](m3-data-review-20261116.md)。
 
 ## 1. 结论
 
 - **M3 数据侧完成**：3 份标准、12 条条款、7 对冲突的 CSV 与导入器已入库；Dockerfile 提供自动导入路径，已在 ECS 构建并启动验证（2026-11-17；见 [`m3-ecs-deployment.md`](m3-ecs-deployment.md)）。本地 7 组对拍 **7/7** 与学姐现场判断一致；本地真实 HTTP（uvicorn + TCP，端口 8766）冒烟 **11/11**、对拍 **7/7**；**ECS 公网**（`http://1.95.183.6:8000`）冒烟 **11/11**、对拍 **7/7**。
-- **AgentArts 真数据工作流已生成**：两条 JSONL（R2/R4 版、R1 版），body 为真实 clause id，endpoint 指向 ECS；`validate(format_output=True)=True`。
+- **AgentArts 真数据工作流已生成并平台验证**：两条 JSONL（R2/R4 版、R1 版），body 为真实 clause id，endpoint 指向 ECS；`validate(format_output=True)=True`。2026-11-17 在 AgentArts 导入并试运行通过：R2/R4 版 answer「弃权，转人工（规则 R2/R4）…」（76 ms），R1 版 answer「A 优先（规则 R1）…」（74 ms）；截图 `docs/evidence/m3/agentarts-r2r4.png` / `agentarts-r1.png`。
 - **ECS 切换已完成（2026-11-17）**：ECS 开机、密钥登录、M3 镜像构建、`--reset` 写入 3 文档/12 条款、服务容器重建；公网 `http://1.95.183.6:8000` 冒烟 **11/11**、7 组 HTTP 对拍 **7/7**。旧库备份在 ECS `/root/arbiter-m2-backup-20261117.db`；AgentArts 平台导入仍待执行。
 - 证据包自包含（docx + 提取 txt + 7 图 + 哈希 + 来源说明），按 **B 级**证据口径归档。
 
@@ -64,6 +64,7 @@
 - **数据契约**：条款长文本逐字入库（Task 2 测试逐字断言）；`--reset` 幂等；#5 的 scope 编码（R2/R4 弃权）由 Task 1 + Task 3 测试锁定。
 - **真实 HTTP 冒烟（2026-11-16，本地端口 8766）**：独立 M3 库 + 真实 uvicorn（非 TestClient）下 `smoke_http_m3.py` → `{"checks": 11, "passed": 11, "failures": []}`，`m3_crosscheck.py --base-url` → `{"pairs": 7, "failures": 0, "http": true}`；import 计数 `{"documents": 3, "clauses": 12}`。原始输出：`docs/evidence/m3/smoke-local-http.txt`、`smoke-local-crosscheck.md` / `.json`。TestClient 走进程内 ASGI 传输，真实 HTTP 覆盖 socket/端口与 uvicorn 绑定链路。
 - **ECS 公网验收（2026-11-17）**：`smoke_http_m3.py --base-url http://1.95.183.6:8000` → `{"checks": 11, "passed": 11, "failures": []}`；`m3_crosscheck.py --base-url` → `{"pairs": 7, "failures": 0, "http": true}`；p05 返回 `verdict=0 / R2/R4`，p03 返回 `verdict=1 / R1`。原始输出：`docs/evidence/m3/smoke-ecs-http.txt`、`smoke-ecs-crosscheck.md` / `.json`。
+- **AgentArts 平台验收（2026-11-17）**：`TEST_HTTP_by_ids_m3_r2r4` 试运行 76 ms，answer「弃权，转人工（规则 R2/R4）：规则冲突：特别法指向 B，新法指向 A，现行法未规定二者优先顺序，转人工」；`TEST_HTTP_by_ids_m3_r1` 试运行 74 ms，answer「A 优先（规则 R1）：上位法优先：A 效力层级（4）高于 B（5）」。截图：`docs/evidence/m3/agentarts-r2r4.png` / `agentarts-r1.png`。
 
 ## 6. 口径与限制
 
@@ -72,7 +73,7 @@
 3. **#6 属新法加严型**：旧标仅分级审批放行，新标对带压动火提出禁止 + 前置条件；答辩口径写「新法加严」，不要写成「两条直接矛盾」。
 4. **适用性判定在下一层**：引擎只做效力裁决，前提是两条都适用；「两条是否同时适用于该现场」属于寻址/适用性层（第 4 层）的问题，是系统边界，不回避。
 5. **标准性质与查询日期缺失（P2）**：GB 30871-2022 / SY 6303-2016 / SY/T 6444-2018 的强制/推荐性质未逐条核实，7 张图为屏幕翻拍、无官方查询页 URL 与核查日期。对外材料写「B 级副本 + 领域专家转录」，**不写「官方核验」**；升级 A 级需补查询结果页 URL + 核查日期。
-6. **ECS 已完成，AgentArts 平台待导入**：ECS 于 2026-11-17 完成 M3 真数据切换并验收通过（见操作单）；两条 M3 工作流的 AgentArts 平台导入/试运行仍待执行（Manual Gate）。
+6. **ECS 与 AgentArts 均已完成**：ECS 于 2026-11-17 完成 M3 真数据切换并验收通过；两条 M3 工作流已在 AgentArts 导入并试运行通过（R2/R4 弃权 76 ms、R1 判 A 74 ms，截图 `docs/evidence/m3/agentarts-*.png`）。
 7. **效力层级 1–6 是刻意近似**（沿用 M1/M2 口径），答辩必须说明。
 
 ## 7. 复现命令
@@ -96,6 +97,6 @@ python -m pytest -q
 
 ## 9. 未完成 / 下一步
 
-1. **AgentArts Manual Gate**：导入两条 M3 工作流（`integrations/agentarts/workflow_HTTP_by_ids_m3_r2r4_20261116.jsonl` / `..._m3_r1_20261116.jsonl`）试运行；期望 R2/R4 版以「弃权，转人工（规则 R2/R4）」开头，R1 版以「A 优先（规则 R1）」开头；截图存 `docs/evidence/m3/agentarts-*.png`。ECS 已就绪（2026-11-17）。
+1. **演示视频**：按分镜录制 3–5 分钟（ECS 与 AgentArts 均已就绪）；视频需展示 AgentArts 构建与运行的完整流程（问题 → 冲突案例 → 工作流试运行 → 弃权转人工 → 证据数字）。
 2. **学姐确认 #7 定性**：确认后改 `docs/m3-conflicts.csv` 一行（降为负样本）或换一对。
 3. **标准性质补核**：P2-1/P2-2（强制/推荐性质、官方查询页 URL + 核查日期），可选升级证据等级。

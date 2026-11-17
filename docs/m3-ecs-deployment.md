@@ -131,7 +131,7 @@ python scripts/m3_crosscheck.py --base-url http://1.95.183.6:8000 --out docs/m3-
 - 公网验收：`smoke_http_m3.py` → 11/11；`m3_crosscheck.py --base-url` → 7/7（http=true）；p05 `0/R2/R4`、p03 `1/R1`。
 - 证据：`docs/evidence/m3/smoke-ecs-http.txt`、`smoke-ecs-crosscheck.md` / `.json`。
 
-## 6. AgentArts 平台 Manual Gate（ECS 已就绪，2026-11-17）
+## 6. AgentArts 平台 Manual Gate（已完成，2026-11-17）
 
 1. 导入两条 M3 工作流（本地已生成、`validate(format_output=True)=True`）：
    - `integrations/agentarts/workflow_HTTP_by_ids_m3_r2r4_20261116.jsonl`（body = p05：`c_syt6444_5_6_1` / `c_sy6303_6_1`）；
@@ -139,10 +139,17 @@ python scripts/m3_crosscheck.py --base-url http://1.95.183.6:8000 --out docs/m3-
 2. 各自试运行，期望 End answer：
    - R2/R4 版：以 `弃权，转人工（规则 R2/R4）` 开头；
    - R1 版：以 `A 优先（规则 R1）` 开头。
-3. 保存截图到 `docs/evidence/m3/agentarts-*.png`（如 `agentarts-r2r4.png` / `agentarts-r1.png`）。
-4. 截图落盘后单独提交（不与本次 Task 5 提交混在一起）。
+3. 保存截图到 `docs/evidence/m3/agentarts-*.png`。
+4. 截图落盘后提交（已随 2026-11-17 证据提交）。
 
-> 两条工作流的 endpoint 均为 `http://1.95.183.6:8000`；平台侧试运行依赖第 1 节的前置检查通过。
+### 实测记录（2026-11-17）
+
+| 工作流 | 结果 | End answer | 用时 | 截图 |
+|---|---|---|---|---|
+| `TEST_HTTP_by_ids_m3_r2r4` | 成功 | 弃权，转人工（规则 R2/R4）：规则冲突：特别法指向 B，新法指向 A，现行法未规定二者优先顺序，转人工 | 76 ms | `docs/evidence/m3/agentarts-r2r4.png` |
+| `TEST_HTTP_by_ids_m3_r1` | 成功 | A 优先（规则 R1）：上位法优先：A 效力层级（4）高于 B（5） | 74 ms | `docs/evidence/m3/agentarts-r1.png` |
+
+> 两条工作流的 endpoint 均为 `http://1.95.183.6:8000`；平台导入后直接试运行，无需改记忆变量。
 
 ## 7. 回滚（真正清库）
 

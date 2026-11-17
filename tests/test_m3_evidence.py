@@ -21,6 +21,15 @@ EXPECTED_SHA256 = {
     "img7.jpeg": "0b3dbe95b7944807b12b2f5f1e66650b1d1e4602233a27a39d391df43db88de7",
 }
 
+AGENTARTS_SHA256 = {
+    "agentarts-r1.png": (
+        "3a7b3109ba87c4fb8c97f16f6c1253a1fae0b9694c43c0167b4aa91a8d52932e"
+    ),
+    "agentarts-r2r4.png": (
+        "7f364bb4488d2f92e80dc1401dddf62da6a6b7ca8b85ccbff1aca36e3d6435e3"
+    ),
+}
+
 
 def _sha256(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
@@ -39,6 +48,11 @@ def test_evidence_readme_lists_hashes_and_mapping():
         assert digest in readme
     for keyword in ("img1", "img7", "B 级", "m3-data-review-20261116.md"):
         assert keyword in readme
+    for name, digest in AGENTARTS_SHA256.items():
+        path = EVIDENCE / name
+        assert path.exists(), name
+        assert _sha256(path) == digest, name
+        assert digest in readme
 
 
 # 2026-11-16 图号修正：早期版本按工具返回顺序错标，以下为 OCR 实测的
